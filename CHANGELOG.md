@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are in `YYYY-MM-DD`.
 
+## [2026-11-30]
+
+### Added
+- direction based flow delay calculation with optional user controls for fine tuning.
+
 ## [2026-11-01]
 
 ### Added
