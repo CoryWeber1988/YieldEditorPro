@@ -517,6 +517,23 @@ details.adv[open] > summary{color:var(--accent2);}
           </div>
           <div class="field"><label>Pixel size (m) — leave blank for automatic</label><input type="number" id="dlyPx" min="0.5" step="0.1" placeholder="auto: 0.7 × swath, else paper's pixel-ratio rule"></div>
           <label class="chk-line"><input type="checkbox" id="dlyRawOnly"><span>Analyze <b>RAW data only</b> — ignore all balancing (for comparison with the balanced result). Unchecked = analyze the balanced data.</span></label>
+          <label class="chk-line"><input type="checkbox" id="dlyDirAware"><span><b>Direction-aware pass matching</b> (advanced) — re-segment the passes, identify each pass's direction of travel, and use nearby passes travelling the <i>same</i> direction to remove the uphill/downhill reading bias before neighbouring passes are compared. Recommended on hilly or sloped fields.</span></label>
+          <div id="dlyDirBox" style="display:none; margin:-2px 0 8px 23px;">
+            <label class="chk-line"><input type="checkbox" id="dlyDirAdv"><span>View advanced settings</span></label>
+            <div id="dlyDirAdvBox" style="display:none;">
+              <div class="row">
+                <div class="field"><label>Heading tolerance (°)</label><input type="number" id="dlyDirTol" min="5" max="170" step="1" value="30"></div>
+                <div class="field"><label>Min. pass length (ft)</label><input type="number" id="dlyDirMinDist" min="10" step="10" value="100"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label>Break on jump (ft)</label><input type="number" id="dlyDirJump" min="10" step="10" value="150"></div>
+                <div class="field"><label>Break on time gap (s)</label><input type="number" id="dlyDirGap" min="1" step="1" value="5"></div>
+              </div>
+              <div class="field"><label>Direction-bias window (m) — blank for automatic</label><input type="number" id="dlyDirWin" min="10" step="5" placeholder="auto (≈ 12 passes wide)"></div>
+              <div class="btn-row"><button class="btn ghost" id="btnDirReset">Reset defaults</button></div>
+              <div class="hint">Same pass detection as Trial Designer Studio: a new pass starts when the heading moves more than the <b>tolerance</b> from the pass average and holds for the <b>minimum pass length</b>, or on a <b>jump</b> / <b>time gap</b>. Turns and headland loops (short or curved pieces) are left out of the analysis. Passes are then grouped by travel direction. The <b>bias window</b> is how far around each point the same-direction and opposite-direction levels are compared — the automatic size is about 12 passes wide. Smaller follows short slopes more closely but starts to absorb the very misalignment the analysis is looking for; larger is safer on long, even slopes.</div>
+            </div>
+          </div>
           <div class="btn-row">
             <button class="btn primary" id="btnDelayAnalyze">Analyze data</button>
             <button class="btn ghost" id="btnDelayCancel" style="display:none;">Cancel</button>
@@ -797,6 +814,7 @@ details.adv[open] > summary{color:var(--accent2);}
           <p><b>Sign.</b> A positive delay means the yield recorded at a position was really measured that many seconds <i>later</i> — the same direction as the Grain flow delay filter. The result is relative to the file as imported, so if the monitor export already applied a delay (AgLeader exports commonly apply 12 s) it is the <i>additional</i> correction, usually near zero.</p>
           <p><b>Pixel size.</b> If a Swath width column is mapped the pixel size is 0.7 × the median swath, so that adjacent passes fall in adjacent pixels. Otherwise it is taken from the point where the ratio of valid pixels and the ratio of coupled pixels cross, as described in the paper. The image side is rounded up to a power of 2 for the FFT; pixels beyond the field are treated as empty. You can type a pixel size to override either.</p>
           <p><b>Reading the result.</b> Confidence is <i>Low</i> when the individual noise-field answers disagree by more than 3 s (the paper's criterion for a questionable estimate), when the peak sits on the edge of the search range, or when the curve is nearly flat; <i>Medium</i> for moderate spread or fewer than 5,000 points. In the paper's 50-field test about 90% of estimates were accurate; the failures were nearly all small fields with few points or very little yield variation. If confidence is Low, widen the range, compare the Raw | Clean view by eye, or enter a delay you trust.</p>
+          <p><b>Direction-aware pass matching</b> (advanced, tick the box under the search settings). On hilly or sloped ground the monitor reads differently going uphill and downhill — speed, header load and sensor tilt all change with direction. That bias doesn't depend on the delay, but it puts a stripe between neighbouring passes, and where it changes along a pass it looks like a position shift, which can pull the estimate off. With this option on, the passes are re-segmented with the same heading-based detection used in Trial Designer Studio (turns and headland loops are left out), each pass's direction of travel is identified, and passes are grouped by direction. Around every point, the level of nearby passes travelling the <i>same</i> direction is compared with the balanced level of all directions, and the point is scaled to remove the difference. The usual neighbour comparison then runs on levelled readings. Opposite-direction neighbours are still what reveal the delay: a wrong delay shifts passes going one way forward and passes going the other way back, while two passes travelling the same way shift together and look the same at any delay. The levelling is only used inside the analysis; it doesn't change your yield values. The result card lists each direction group, how far it reads from the balanced level, and the local bias spread. Tick <b>View advanced settings</b> to change the heading tolerance (30°), minimum pass length (100 ft), jump (150 ft) and time-gap (5 s) breaks, or the size of the bias window. The delay you apply is still applied along the Import-tab passes.</p>
           <p><b>Applying it.</b> <b>Use recommended</b> (or typing a value and pressing <b>Apply settings</b>) makes the correction the pipeline step right after balancing and ahead of every filter — re-reading the balanced yield (and the other yield column and, optionally, Moisture) at the shifted time within each pass. Readings that would fall beyond the start or end of a pass are dropped. One delay is applied to the whole file; if a file mixes combines with different delays, analyse and correct them separately.</p>
           <p><b>Balanced vs RAW.</b> The Balance tab sits ahead of this one because balancing runs first. By default the analysis reads the <i>balanced</i> yield (including polygon adjustments), so calibration steps don't masquerade as pass-to-pass noise. Tick <b>Analyze RAW data only</b> to run the analysis on the data exactly as imported, ignoring balancing — handy for comparing the two results. The separate <b>Apply flow-delay correction</b> check box is unchanged: it applies the chosen delay after balancing and before the Filters, as a final check on the calculation.</p>
           <p>Reference: Lee, D. H., K. A. Sudduth, S. T. Drummond, S. O. Chung and D. B. Myers. 2012. Automated yield map delay identification using phase correlation methodology. <i>Trans. ASABE</i> 55(3): 743-752. This is an independent implementation, not the authors' software.</p>
@@ -2659,17 +2677,146 @@ const PCDI = (function(){
     }
   }
 
-  /* ---------- prepare data for analysis ---------- */
-  // rows: objects carrying __transect (computeTransects). cfg: {lonCol,latCol,tsCol,yieldCol,assumedDt}
-  function prepare(rows, cfg){
-    const groups = new Map();
+  /* ---------- direction-aware pass segmentation ----------
+     Port of Trial Designer Studio's detectPasses (heading + minimum
+     distance, after Yield Editor Pro) — X,Y in metres, T seconds or NaN,
+     arrays already in travel order. Unlike the Import-tab pass grouping,
+     turns / headland loops (short, or curved: net distance < 85 % of the
+     travelled distance) are left unassigned (0) so each pass has one
+     clean direction of travel. Returns {pass:Int32Array (1-based), count}. */
+  const DIR_DEFAULTS = { tol:30, minDist:100*0.3048, jump:150*0.3048, gapSec:5 };
+  const angDiff = (a, b) => { const d = Math.abs(a-b) % 360; return d > 180 ? 360-d : d; };
+  function segmentPasses(x, y, t, o){
+    const n = x.length, pass = new Int32Array(n);
+    if (n < 2) return { pass, count:0 };
+    const tol = Math.min(o.tol > 0 ? o.tol : DIR_DEFAULTS.tol, 170);
+    const minDist = o.minDist > 0 ? o.minDist : DIR_DEFAULTS.minDist;
+    const gapSec = o.gapSec > 0 ? o.gapSec : DIR_DEFAULTS.gapSec;
+    const jumpM = o.jump > 0 ? o.jump : DIR_DEFAULTS.jump;
+    const baseline = Math.max(1.5, Math.min(minDist/4, 15)), MAXL = 60;
+    const d = new Float64Array(n), brk = new Uint8Array(n); brk[0] = 1;
+    for (let k = 1; k < n; k++){
+      const dist = Math.hypot(x[k]-x[k-1], y[k]-y[k-1]); d[k] = dist;
+      const dt = t[k]-t[k-1];
+      if ((dt === dt && dt > gapSec) || dist > jumpM) brk[k] = 1;
+    }
+    const h = new Float64Array(n).fill(NaN), hd = (dx, dy) => (Math.atan2(dx, dy)*180/Math.PI+360)%360;
+    for (let k = 0; k < n; k++){
+      let done = false;
+      for (let j = k+1; j < n && j <= k+MAXL && !brk[j]; j++){ const dx = x[j]-x[k], dy = y[j]-y[k]; if (Math.hypot(dx, dy) >= baseline){ h[k] = hd(dx, dy); done = true; break; } }
+      if (done) continue;
+      for (let j = k-1; j >= 0 && j >= k-MAXL; j--){ if (brk[j+1]) break; const dx = x[k]-x[j], dy = y[k]-y[j]; if (Math.hypot(dx, dy) >= baseline){ h[k] = hd(dx, dy); break; } }
+    }
+    const segOf = new Int32Array(n); let segId = -1, sx = 0, sy = 0, cnt = 0, pending = -1, pendDist = 0;
+    const addVec = a => { const r = a*Math.PI/180; sx += Math.sin(r); sy += Math.cos(r); cnt++; };
+    for (let k = 0; k < n; k++){
+      if (brk[k]){ segId++; sx = 0; sy = 0; cnt = 0; pending = -1; pendDist = 0; }
+      segOf[k] = segId; const hk = h[k]; if (hk !== hk) continue;
+      if (cnt === 0){ addVec(hk); continue; }
+      const ref = (Math.atan2(sx, sy)*180/Math.PI+360)%360;
+      if (angDiff(hk, ref) <= tol){ pending = -1; pendDist = 0; addVec(hk); }
+      else {
+        if (pending < 0){ pending = k; pendDist = 0; } else pendDist += d[k];
+        if (pendDist >= minDist){ segId++; sx = 0; sy = 0; cnt = 0; for (let q = pending; q <= k; q++){ segOf[q] = segId; if (h[q] === h[q]) addVec(h[q]); } pending = -1; pendDist = 0; }
+      }
+    }
+    const segs = [];
+    for (let k = 0; k < n; k++){ const last = segs[segs.length-1]; if (!last || segOf[k] !== last.id) segs.push({ id:segOf[k], first:k, last:k, len:0, hard:!!brk[k] }); else { last.last = k; last.len += d[k]; } }
+    const merged = [];
+    for (const sg of segs){ const prev = merged[merged.length-1]; if (prev && !sg.hard && (sg.len < minDist || prev.len < minDist)){ prev.last = sg.last; prev.len += sg.len; } else merged.push(sg); }
+    let id = 0;
+    for (const sg of merged){
+      const net = Math.hypot(x[sg.last]-x[sg.first], y[sg.last]-y[sg.first]);
+      if (sg.len < minDist || net < 0.85*sg.len) continue;          // turn / headland loop
+      id++; for (let k = sg.first; k <= sg.last; k++) pass[k] = id;
+    }
+    return { pass, count:id };
+  }
+
+  // Re-segment rows (per machine, file order = travel order) and group the
+  // passes by direction of travel. Returns {groups: Map(key -> row idx[]),
+  // groupDir: Map(key -> class or -1), classes:[{heading, share, passes, pts}], excluded}.
+  function directionalGroups(rows, cfg){
+    const o = Object.assign({}, DIR_DEFAULTS, cfg.dir || {});
+    const tol = Math.min(o.tol > 0 ? o.tol : 30, 170);
+    let sumLat = 0, sumLon = 0, nv = 0;
+    const byMachine = new Map();
     for (let i = 0; i < rows.length; i++){
-      const r = rows[i];
-      const lo = parseFloat(r[cfg.lonCol]), la = parseFloat(r[cfg.latCol]);
+      const lo = parseFloat(rows[i][cfg.lonCol]), la = parseFloat(rows[i][cfg.latCol]);
       if (!isFinite(lo) || !isFinite(la)) continue;
-      let g = groups.get(r.__transect);
-      if (!g){ g = []; groups.set(r.__transect, g); }
-      g.push(i);
+      sumLat += la; sumLon += lo; nv++;
+      const m = o.machineCol ? rows[i][o.machineCol] : "";
+      let g = byMachine.get(m); if (!g){ g = []; byMachine.set(m, g); } g.push(i);
+    }
+    const lat0 = nv ? sumLat/nv : 0, lon0 = nv ? sumLon/nv : 0;
+    const mx = 111320 * Math.cos(lat0 * Math.PI/180), my = 110540;
+    const segs = []; let excluded = 0, key = 0;
+    for (const idx of byMachine.values()){
+      const m = idx.length, x = new Float64Array(m), y = new Float64Array(m), t = new Float64Array(m);
+      for (let k = 0; k < m; k++){
+        const r = rows[idx[k]];
+        x[k] = (parseFloat(r[cfg.lonCol]) - lon0) * mx;
+        y[k] = (parseFloat(r[cfg.latCol]) - lat0) * my;
+        t[k] = cfg.tsCol ? parseTimestampToUnix(r[cfg.tsCol]) : NaN;
+      }
+      const res = segmentPasses(x, y, t, o);
+      const local = new Map();
+      for (let k = 0; k < m; k++){
+        const p = res.pass[k];
+        if (!p){ excluded++; continue; }
+        let sg = local.get(p);
+        if (!sg){ sg = { key: ++key, idx: [], k0: k, k1: k }; local.set(p, sg); segs.push(sg); }
+        sg.idx.push(idx[k]); sg.k1 = k;
+      }
+      for (const sg of local.values()){
+        const dx = x[sg.k1] - x[sg.k0], dy = y[sg.k1] - y[sg.k0];
+        sg.hdg = (Math.atan2(dx, dy)*180/Math.PI + 360) % 360;
+      }
+    }
+    // cluster pass headings (largest passes first), each cluster = one direction of travel
+    const order = segs.slice().sort((a, b) => b.idx.length - a.idx.length);
+    const cl = [];
+    for (const sg of order){
+      let best = -1, bd = Infinity;
+      for (let c = 0; c < cl.length; c++){
+        const mh = (Math.atan2(cl[c].sx, cl[c].sy)*180/Math.PI + 360) % 360, dd = angDiff(sg.hdg, mh);
+        if (dd <= tol && dd < bd){ bd = dd; best = c; }
+      }
+      if (best < 0){ cl.push({ sx:0, sy:0, pts:0, passes:0, members:[] }); best = cl.length - 1; }
+      const r = sg.hdg*Math.PI/180, w = sg.idx.length;
+      cl[best].sx += Math.sin(r)*w; cl[best].sy += Math.cos(r)*w; cl[best].pts += w; cl[best].passes++; cl[best].members.push(sg);
+    }
+    const totalPts = segs.reduce((a, sg) => a + sg.idx.length, 0) || 1;
+    cl.sort((a, b) => b.pts - a.pts);
+    const classes = [], groups = new Map(), groupDir = new Map();
+    for (const c of cl){
+      const share = c.pts / totalPts;
+      const major = share >= 0.05 && classes.length < 8;      // minor directions are kept but not bias-corrected
+      const ci = major ? classes.length : -1;
+      if (major) classes.push({ heading: (Math.atan2(c.sx, c.sy)*180/Math.PI + 360) % 360, share, passes: c.passes, pts: c.pts });
+      for (const sg of c.members){ groups.set(sg.key, sg.idx); groupDir.set(sg.key, ci); }
+    }
+    return { groups, groupDir, classes, excluded, nPasses: segs.length };
+  }
+
+  /* ---------- prepare data for analysis ---------- */
+  // rows: objects carrying __transect (computeTransects). cfg: {lonCol,latCol,tsCol,yieldCol,assumedDt,
+  // dir?: {tol, minDist (m), jump (m), gapSec, machineCol}} — dir switches on direction-aware matching.
+  function prepare(rows, cfg){
+    let groups, dirInfo = null;
+    if (cfg.dir){
+      dirInfo = directionalGroups(rows, cfg);
+      groups = dirInfo.groups;
+    } else {
+      groups = new Map();
+      for (let i = 0; i < rows.length; i++){
+        const r = rows[i];
+        const lo = parseFloat(r[cfg.lonCol]), la = parseFloat(r[cfg.latCol]);
+        if (!isFinite(lo) || !isFinite(la)) continue;
+        let g = groups.get(r.__transect);
+        if (!g){ g = []; groups.set(r.__transect, g); }
+        g.push(i);
+      }
     }
     let n = 0; for (const g of groups.values()) n += g.length;
     // local metric projection
@@ -2679,17 +2826,20 @@ const PCDI = (function(){
     const mx = 111320 * Math.cos(lat0 * Math.PI/180), my = 110540;
 
     const X = new Float64Array(n), Y = new Float64Array(n), T = new Float64Array(n), V = new Float64Array(n);
+    const DIR = dirInfo ? new Int8Array(n).fill(-1) : null;
     const passOff = [0];
     const modes = { timestamp:0, regularized:0, assumed:0 };
     const dts = [];
     let k = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const g of groups.values()){
+    for (const [gk, g] of groups){
       const ts = cfg.tsCol ? g.map(i => parseTimestampToUnix(rows[i][cfg.tsCol])) : null;
       const pt = passTimes(ts, g.length, cfg.assumedDt || 1);
       modes[pt.mode] += g.length;
       if (g.length >= 10) dts.push(pt.dt);
+      const gd = dirInfo ? dirInfo.groupDir.get(gk) : -1;
       for (let q = 0; q < g.length; q++, k++){
         const r = rows[g[q]];
+        if (DIR) DIR[k] = gd;
         X[k] = (parseFloat(r[cfg.lonCol]) - lon0) * mx;
         Y[k] = (parseFloat(r[cfg.latCol]) - lat0) * my;
         T[k] = pt.t[q];
@@ -2712,7 +2862,88 @@ const PCDI = (function(){
     return {
       n, nValid: cnt, X, Y, T, V, passOff: Int32Array.from(passOff), nPasses: passOff.length - 1,
       minX, minY, D: Math.max(W, H, 1) * (1 + 1e-9), W, H, dtMedian, modes, mu, sd: sd || 1,
+      dir: DIR, nDir: dirInfo ? dirInfo.classes.length : 0,
+      dirInfo: dirInfo ? { classes: dirInfo.classes, excluded: dirInfo.excluded, nPasses: dirInfo.nPasses } : null,
     };
+  }
+
+  /* ---------- same-direction bias correction ----------
+     On slopes the yield monitor reads differently going up and down hill
+     (speed, header load, sensor tilt). That offset is the same whatever the
+     delay, but it puts a stripe between neighbouring opposite-direction
+     passes and, where it changes along the pass, it looks like a position
+     shift. For every point the local level of its OWN direction group
+     (nearby passes travelling the same way) is compared with the balanced
+     level of all direction groups in the same window; the point is scaled
+     by that ratio. The cross-direction comparison that reveals the delay
+     then sees readings on a common level.
+     cell: window cell size (m); the window is 3 x 3 cells. out: factors. */
+  function directionFactors(prep, vs, cell, out, stats){
+    const K = prep.nDir, n = prep.n;
+    out.fill(1);
+    if (!prep.dir || K < 2) return;
+    const cw = Math.max(1, Math.ceil(prep.W / cell) + 1), ch = Math.max(1, Math.ceil(prep.H / cell) + 1), nc = cw*ch;
+    const sum = new Float64Array(nc*K), cnt = new Float64Array(nc*K), cellOf = new Int32Array(n);
+    for (let i = 0; i < n; i++){
+      const cx = Math.min(cw-1, Math.floor((prep.X[i] - prep.minX) / cell));
+      const cy = Math.min(ch-1, Math.floor((prep.Y[i] - prep.minY) / cell));
+      const q = cy*cw + cx; cellOf[i] = q;
+      const c = prep.dir[i], v = vs[i];
+      if (c < 0 || !(v === v)) continue;
+      sum[q*K + c] += v; cnt[q*K + c]++;
+    }
+    // 3 x 3 box sums (separable)
+    const s1 = new Float64Array(nc*K), c1 = new Float64Array(nc*K), s2 = new Float64Array(nc*K), c2 = new Float64Array(nc*K);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) for (let c = 0; c < K; c++){
+      let a = 0, b = 0;
+      for (let dx = -1; dx <= 1; dx++){ const xx = x+dx; if (xx < 0 || xx >= cw) continue; const j = (y*cw+xx)*K + c; a += sum[j]; b += cnt[j]; }
+      s1[(y*cw+x)*K + c] = a; c1[(y*cw+x)*K + c] = b;
+    }
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) for (let c = 0; c < K; c++){
+      let a = 0, b = 0;
+      for (let dy = -1; dy <= 1; dy++){ const yy = y+dy; if (yy < 0 || yy >= ch) continue; const j = (yy*cw+x)*K + c; a += s1[j]; b += c1[j]; }
+      s2[(y*cw+x)*K + c] = a; c2[(y*cw+x)*K + c] = b;
+    }
+    const MIN = 8, fac = new Float64Array(nc*K).fill(1), def = new Uint8Array(nc*K), means = new Float64Array(K);
+    for (let q = 0; q < nc; q++){
+      let present = 0, acc = 0;
+      for (let c = 0; c < K; c++){ const j = q*K + c; if (c2[j] >= MIN){ means[c] = s2[j]/c2[j]; present++; acc += means[c]; } else means[c] = NaN; }
+      if (present < 2) continue;                       // no opposite-direction neighbours here
+      const bal = acc / present;
+      for (let c = 0; c < K; c++){
+        const m = means[c];
+        if (m === m && m > 0 && bal > 0){ fac[q*K + c] = Math.min(2, Math.max(0.5, bal / m)); def[q*K + c] = 1; }
+      }
+    }
+    // bilinear interpolation between cell centres, so the levelling has no steps at cell edges
+    for (let i = 0; i < n; i++){
+      const c = prep.dir[i]; if (c < 0) continue;
+      const gx = (prep.X[i] - prep.minX) / cell - 0.5, gy = (prep.Y[i] - prep.minY) / cell - 0.5;
+      const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+      let acc = 0, wsum = 0;
+      for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++){
+        const xx = x0 + a, yy = y0 + b;
+        if (xx < 0 || yy < 0 || xx >= cw || yy >= ch) continue;
+        const j = (yy*cw + xx)*K + c;
+        if (!def[j]) continue;
+        const w = (a ? fx : 1 - fx) * (b ? fy : 1 - fy);
+        acc += w * fac[j]; wsum += w;
+      }
+      if (wsum > 1e-6) out[i] = acc / wsum;
+    }
+    if (stats){
+      // field-wide level of each direction group vs the balanced level, and spread of the local bias
+      const tot = new Float64Array(K), tn = new Float64Array(K);
+      for (let i = 0; i < n; i++){ const c = prep.dir[i], v = vs[i]; if (c >= 0 && v === v){ tot[c] += v; tn[c]++; } }
+      const gm = Array.from(tot, (v, c) => tn[c] ? v/tn[c] : NaN), ok = gm.filter(v => v === v);
+      const bal = ok.reduce((a, b) => a + b, 0) / Math.max(1, ok.length);
+      stats.classBias = gm.map(v => (v === v && bal) ? v/bal - 1 : NaN);
+      const dev = [];
+      for (let i = 0; i < n; i++) if (prep.dir[i] >= 0 && out[i] !== 1) dev.push(Math.abs(1/out[i] - 1));
+      dev.sort((a, b) => a - b);
+      stats.localP90 = dev.length ? dev[Math.floor(dev.length*0.9)] : 0;
+      stats.covered = dev.length / Math.max(1, n);
+    }
   }
 
   function shiftedValues(prep, d, out){
@@ -2796,6 +3027,12 @@ const PCDI = (function(){
   }
   function rscForDelay(prep, pix, N, d, noise, ws){
     shiftedValues(prep, d, ws.vs);
+    if (ws.dirCell){
+      // the bias only depends on the delay, so it is computed once per delay and reused for every noise field
+      let f = ws.dirCache.get(d);
+      if (!f){ f = new Float32Array(prep.n); const tmp = new Float64Array(prep.n); directionFactors(prep, ws.vs, ws.dirCell, tmp, null); f.set(tmp); ws.dirCache.set(d, f); }
+      for (let i = 0; i < prep.n; i++) ws.vs[i] *= f[i];
+    }
     const { sum, cnt, re, im, vs } = ws;
     sum.fill(0); cnt.fill(0);
     for (let i = 0; i < prep.n; i++){
@@ -2850,6 +3087,14 @@ const PCDI = (function(){
     const N = sel.N;
     const pix = pixelIndex(prep, N, sel.ps);
     const ws = makeWorkspace(N, prep.n);
+    let dirStats = null;
+    if (prep.dir && prep.nDir >= 2){
+      // window = 3 x 3 cells, ~12 passes wide by default (12 x swath, else 18 x pixel, min 60 m).
+      // Narrower windows follow slopes more closely but start absorbing the misalignment signal itself.
+      const win = cfg.dirWindow > 0 ? cfg.dirWindow : (cfg.swathM ? 12*cfg.swathM : Math.max(60, 18*sel.ps));
+      ws.dirCell = win / 3; ws.dirCache = new Map();
+      dirStats = { window: win };
+    }
     const noise = new Float32Array(N*N);
     const delays = [];
     for (let d = Math.round(cfg.rangeMin); d <= Math.round(cfg.rangeMax); d++) delays.push(d);
@@ -2879,6 +3124,12 @@ const PCDI = (function(){
     const mean = new Float64Array(nD), lo = new Float64Array(nD).fill(Infinity), hi = new Float64Array(nD).fill(-Infinity);
     for (const row of rsc) for (let i = 0; i < nD; i++){ mean[i] += row[i]/iters; if (row[i] < lo[i]) lo[i] = row[i]; if (row[i] > hi[i]) hi[i] = row[i]; }
     let bi = 0; for (let i = 1; i < nD; i++) if (mean[i] > mean[bi]) bi = i;
+    if (dirStats){
+      // direction-bias diagnostics at the recommended delay (at a wrong delay the misalignment inflates them)
+      shiftedValues(prep, delays[bi], ws.vs);
+      directionFactors(prep, ws.vs, ws.dirCell, new Float64Array(prep.n), dirStats);
+      ws.dirCache = null;
+    }
     const perIter = rsc.map(row => { let b = 0; for (let i = 1; i < nD; i++) if (row[i] > row[b]) b = i; return delays[b]; });
     const pm = perIter.reduce((a,b)=>a+b,0)/perIter.length;
     const sd = Math.sqrt(perIter.reduce((a,b)=>a+(b-pm)*(b-pm),0)/perIter.length);
@@ -2890,7 +3141,7 @@ const PCDI = (function(){
       best: delays[bi], bestIndex: bi, perIter, sd, contrast,
       atEdge: (bi === 0 || bi === nD - 1),
       N, pixelSize: sel.ps, crossN: sel.cross, rasterCurve: sel.curve,
-      iterations: iters,
+      iterations: iters, dirStats,
     };
   }
 
@@ -2931,7 +3182,7 @@ const PCDI = (function(){
     return { rows: kept, dropped: rows.length - kept.length, modes };
   }
 
-  return { prepare, run, applyDelay, selectRasterSize, passTimes, fft2d, plan };
+  return { prepare, run, applyDelay, selectRasterSize, passTimes, fft2d, plan, segmentPasses, DIR_DEFAULTS };
 })();
 
 if (typeof module !== "undefined") module.exports = { PCDI };
@@ -3006,7 +3257,8 @@ const S = {
   balanceFactors: {},
   geotiffExports: [], // log of {ts,attrs,cellSize,cols,rows}
   activeAttr: null,
-  delay: { enabled:false, seconds:0, rangeMin:-10, rangeMax:25, iterations:10, assumedDt:1, pixelSize:null, shiftMoisture:true, analyzeRaw:false },
+  delay: { enabled:false, seconds:0, rangeMin:-10, rangeMax:25, iterations:10, assumedDt:1, pixelSize:null, shiftMoisture:true, analyzeRaw:false,
+          dirAware:false, dirShowAdv:false, dirTol:30, dirMinDistFt:100, dirJumpFt:150, dirGapSec:5, dirWindowM:null },
   delayResult: null,   // last PCDI analysis {res, meta} — not saved in sessions
   delayApplied: null,  // {seconds, dropped, modes} from the last pipeline run, or null
   snapshots: [],       // per-step {step,label,count,rows,vals} from the last pipeline run (for Raw | Clean)
@@ -5585,6 +5837,19 @@ function readDelayFromUI(){
   d.seconds = num("dlyApply", 0);
   d.shiftMoisture = dlyEl("dlyShiftMoisture").checked;
   d.analyzeRaw = dlyEl("dlyRawOnly").checked;
+  d.dirAware = dlyEl("dlyDirAware").checked;
+  d.dirShowAdv = dlyEl("dlyDirAdv").checked;
+  const pos = (id, def) => { const v = parseFloat(dlyEl(id).value); return (isFinite(v) && v > 0) ? v : def; };
+  d.dirTol = Math.min(170, Math.max(5, pos("dlyDirTol", 30)));
+  d.dirMinDistFt = pos("dlyDirMinDist", 100);
+  d.dirJumpFt = pos("dlyDirJump", 150);
+  d.dirGapSec = pos("dlyDirGap", 5);
+  const w = parseFloat(dlyEl("dlyDirWin").value);
+  d.dirWindowM = (isFinite(w) && w > 0) ? w : null;
+}
+function syncDirUI(){
+  dlyEl("dlyDirBox").style.display = dlyEl("dlyDirAware").checked ? "" : "none";
+  dlyEl("dlyDirAdvBox").style.display = dlyEl("dlyDirAdv").checked ? "" : "none";
 }
 function applyDelayToUI(){
   const d = S.delay;
@@ -5597,6 +5862,14 @@ function applyDelayToUI(){
   dlyEl("dlyApply").value = d.seconds || 0;
   dlyEl("dlyShiftMoisture").checked = d.shiftMoisture !== false;
   dlyEl("dlyRawOnly").checked = !!d.analyzeRaw;
+  dlyEl("dlyDirAware").checked = !!d.dirAware;
+  dlyEl("dlyDirAdv").checked = !!d.dirShowAdv;
+  dlyEl("dlyDirTol").value = d.dirTol ?? 30;
+  dlyEl("dlyDirMinDist").value = d.dirMinDistFt ?? 100;
+  dlyEl("dlyDirJump").value = d.dirJumpFt ?? 150;
+  dlyEl("dlyDirGap").value = d.dirGapSec ?? 5;
+  dlyEl("dlyDirWin").value = d.dirWindowM || "";
+  syncDirUI();
 }
 
 function updateDelayStatus(){
@@ -5696,7 +5969,11 @@ async function runDelayAnalysis(){
       : applyBalancing(slim, { yieldCol, secondaryCol:null, timestamp, machine, moisture, lon, lat });
     const analysisYieldCol = balRes.workingYieldCol;
     const balancedKinds = Object.keys(balRes.factors);
-    const prep = PCDI.prepare(slim, { lonCol:lon, latCol:lat, tsCol:timestamp, yieldCol:analysisYieldCol, assumedDt:D.assumedDt });
+    const dirOpts = D.dirAware
+      ? { tol:D.dirTol, minDist:D.dirMinDistFt*0.3048, jump:D.dirJumpFt*0.3048, gapSec:D.dirGapSec, machineCol:machine || null }
+      : null;
+    if (dirOpts) st.textContent = "Segmenting passes and identifying travel direction…";
+    const prep = PCDI.prepare(slim, { lonCol:lon, latCol:lat, tsCol:timestamp, yieldCol:analysisYieldCol, assumedDt:D.assumedDt, dir:dirOpts });
     if (prep.nValid < 200) throw new Error("Fewer than 200 usable points (valid position and yield) — not enough to analyse.");
     if (prep.nPasses < 3) throw new Error("Fewer than 3 passes were detected — the method compares neighbouring passes.");
 
@@ -5711,7 +5988,8 @@ async function runDelayAnalysis(){
     const t0 = performance.now();
     const res = await PCDI.run(
       prep,
-      { rangeMin:D.rangeMin, rangeMax:D.rangeMax, iterations:D.iterations, pixelSize:pxSize, maxN:1024 },
+      { rangeMin:D.rangeMin, rangeMax:D.rangeMax, iterations:D.iterations, pixelSize:pxSize, maxN:1024,
+        swathM, dirWindow:D.dirWindowM },
       (f, msg) => {
         dlyEl("dlyProgressBar").style.width = Math.round(f*100) + "%";
         st.textContent = `Analysing… ${Math.round(f*100)}% (${msg})`;
@@ -5723,6 +6001,7 @@ async function runDelayAnalysis(){
       n: prep.nValid, passes: prep.nPasses, dt: prep.dtMedian, modes: prep.modes, nTotal: prep.n,
       basis, swathM, machines, polygon, rangeMin: D.rangeMin, rangeMax: D.rangeMax,
       seconds: (performance.now() - t0) / 1000, yieldCol, balancedKinds, rawOnly,
+      dir: dirOpts ? Object.assign({ tolDeg:D.dirTol, minDistFt:D.dirMinDistFt, jumpFt:D.dirJumpFt, gapSec:D.dirGapSec }, prep.dirInfo) : null,
     };
     S.delayResult = { res, meta };
     showDelayResult();
@@ -5772,6 +6051,21 @@ function assessDelay(res, meta){
   if (meta.polygon){
     w.push({ bad:true, text:"Polygon input detected. Delay detection assumes sequential point logs from a yield monitor; results are unreliable for cell polygons." });
   }
+  if (meta.dir){
+    const cl = meta.dir.classes || [];
+    if (cl.length < 2){
+      bump("Medium");
+      w.push({ text:"Direction-aware matching found only one main direction of travel, so there is no opposite-direction group to level against — the result is the same as the standard analysis." });
+    } else if (res.dirStats && res.dirStats.covered < 0.4){
+      w.push({ text:`Only ${Math.round(res.dirStats.covered*100)}% of points had both travel directions inside the bias window — the leveling was skipped elsewhere. Widen the bias window under View advanced settings.` });
+    }
+    const ex = meta.dir.excluded / Math.max(1, meta.nTotal + meta.dir.excluded);
+    if (ex > 0.3) w.push({ text:`${Math.round(ex*100)}% of points were treated as turns or short pieces and left out. If straight passes are being dropped, raise the heading tolerance or lower the minimum pass length.` });
+    if (res.dirStats && res.dirStats.classBias){
+      const big = res.dirStats.classBias.reduce((a, b) => Math.max(a, Math.abs(b) || 0), 0);
+      if (big > 0.05) w.push({ text:`One direction reads ${Math.round(big*100)}% off the field-wide balanced level — a strong directional bias. It was levelled for the delay search only; the yield values themselves are not changed.` });
+    }
+  }
   if (meta.swathM){
     const f = res.pixelSize / meta.swathM;
     if (f < 0.4 || f > 1.1) w.push({ text:`Pixel size is ${Math.round(f*100)}% of the swath; the method works best at about 50–85%.` });
@@ -5801,6 +6095,7 @@ function showDelayResult(){
                   : (meta.modes.regularized >= meta.modes.assumed ? "timestamps (spread evenly)" : "assumed interval")],
     ["Search range", `${meta.rangeMin} … ${meta.rangeMax} s`],
     ["Data basis", meta.rawOnly ? "RAW (balancing ignored)" : (meta.balancedKinds && meta.balancedKinds.length ? "balanced: " + meta.balancedKinds.join(" + ") : "imported (no balancing enabled)")],
+    ...dirStatRows(res, meta),
     ["Run time", `${fmtNum(meta.seconds, 1)} s`],
   ];
   dlyEl("dlyStats").innerHTML = rows.map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join("");
@@ -5811,6 +6106,23 @@ function showDelayResult(){
   useBtn.textContent = `Use recommended (${sgn(res.best)} s)`;
   if (!S.delay.enabled) dlyEl("dlyApply").value = res.best;   // pre-fill, but don't enable on the user's behalf
   drawDelayChart();
+}
+
+function dirStatRows(res, meta){
+  if (!meta.dir) return [];
+  const cl = meta.dir.classes || [], ds = res.dirStats;
+  const rows = [["Pass matching", `direction-aware · ${meta.dir.nPasses.toLocaleString()} straight passes, ${meta.dir.excluded.toLocaleString()} turn points left out`]];
+  cl.forEach((c, i) => {
+    const b = ds && ds.classBias ? ds.classBias[i] : NaN;
+    rows.push([`Direction ${i+1}`, `${fmtNum(c.heading, 0)}° ${compassPt(c.heading)} · ${c.passes} passes, ${Math.round(c.share*100)}% of points` +
+      (b === b ? ` · reads ${b >= 0 ? "+" : ""}${fmtNum(b*100, 1)}% vs balanced` : "")]);
+  });
+  if (ds) rows.push(["Local direction bias", `P90 ±${fmtNum(ds.localP90*100, 1)}% · window ${fmtNum(ds.window, 0)} m · ${Math.round(ds.covered*100)}% of points levelled`]);
+  else if (cl.length < 2) rows.push(["Local direction bias", "not applied (one direction only)"]);
+  return rows;
+}
+function compassPt(h){
+  return ["N","NE","E","SE","S","SW","W","NW"][Math.round(((h % 360) + 360) % 360 / 45) % 8];
 }
 
 function drawDelayChart(){
@@ -5885,6 +6197,10 @@ function delaySummaryRows(){
     rows.push([m.rawOnly ? "Analysis (RAW data — balancing ignored, before any cleaning)" : "Analysis (balanced data per Balance tab, before filters)",
       `recommended ${sgn(r.best)} s (≈ ${sgn(Math.round(r.best / m.dt))} obs), confidence ${R.conf}; spread ${fmtNum(r.sd, 1)} s over ${r.iterations} noise fields`]);
     rows.push(["Raster", `${r.N}×${r.N} at ${fmtNum(r.pixelSize, 1)} m pixels (${m.basis}); search range ${m.rangeMin} to ${m.rangeMax} s`]);
+    if (m.dir){
+      rows.push(["Pass matching", `direction-aware — tolerance ${m.dir.tolDeg}°, min. pass length ${m.dir.minDistFt} ft, jump ${m.dir.jumpFt} ft, time gap ${m.dir.gapSec} s`]);
+      for (const [k, v] of dirStatRows(r, m).slice(1)) rows.push([k, v]);
+    }
   } else {
     rows.push(["Analysis", "not run this session"]);
   }
@@ -6099,6 +6415,14 @@ function initCompareAndDelay(){
   });
   dlyEl("btnCompare").addEventListener("click", () => toggleCompare(!S.compare.on));
   dlyEl("dlyRawOnly").addEventListener("change", () => { if (S.delayResult) dlyEl("dlyStatus").textContent = "Data basis changed — re-run Analyze."; });
+  const dirChanged = () => { syncDirUI(); readDelayFromUI(); if (S.delayResult) dlyEl("dlyStatus").textContent = "Pass-matching settings changed — re-run Analyze."; };
+  ["dlyDirAware", "dlyDirAdv"].forEach(id => dlyEl(id).addEventListener("change", dirChanged));
+  ["dlyDirTol", "dlyDirMinDist", "dlyDirJump", "dlyDirGap", "dlyDirWin"].forEach(id => dlyEl(id).addEventListener("change", dirChanged));
+  dlyEl("btnDirReset").addEventListener("click", () => {
+    dlyEl("dlyDirTol").value = 30; dlyEl("dlyDirMinDist").value = 100; dlyEl("dlyDirJump").value = 150; dlyEl("dlyDirGap").value = 5; dlyEl("dlyDirWin").value = "";
+    dirChanged();
+  });
+  syncDirUI();
   dlyEl("cmpStepSel").addEventListener("change", e => {
     S.compare.step = e.target.value;
     renderPoints();
