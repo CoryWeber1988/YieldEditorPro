@@ -381,6 +381,27 @@ details.adv[open] > summary{color:var(--accent2);}
 .adj-line .adj-mult{font-size:11px; color:var(--muted); min-width:62px;}
 .adj-meta{margin-top:6px; font-size:11px; color:var(--muted);}
 .leaflet-tooltip.adj-tip{font-size:11px; padding:1px 6px;}
+.bal-show{margin-top:6px;}
+.adj-stats{margin-top:8px; font-size:11px; line-height:1.45;}
+.adj-stats table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:10.5px;}
+.adj-stats th{color:var(--muted); font-weight:500; text-align:right; padding:2px 3px; font-size:9.5px; line-height:1.2; font-family:var(--sans);}
+.adj-stats th:first-child, .adj-stats td:first-child{text-align:left; font-family:var(--sans); color:var(--muted);}
+.adj-stats td{text-align:right; padding:3px 3px; border-top:1px solid var(--line);}
+.adj-stats td.hl{color:var(--accent2);}
+.adj-stats .sugg{margin-top:6px; color:var(--text);}
+.adj-stats .sugg b{color:var(--accent2);}
+.adj-stats .warn{color:var(--gold);}
+
+/* ---------- categorical legend (Colour map by) ---------- */
+#legendCats{display:none; max-height:240px; overflow-y:auto; min-width:170px;}
+#legend.cat #legendBar, #legend.cat #legendLabels{display:none;}
+#legend.cat #legendCats{display:block;}
+.lg-item{display:flex; align-items:center; gap:6px; padding:2px 4px; font-family:var(--mono); font-size:10.5px; color:var(--text); cursor:pointer; border-radius:2px; white-space:nowrap;}
+.lg-item:hover{background:var(--panel2);}
+.lg-item.dim{opacity:.35;}
+.lg-sw{width:10px; height:10px; border-radius:2px; flex:0 0 auto;}
+.lg-n{color:var(--muted); margin-left:auto; padding-left:10px;}
+.lg-hint{font-size:10px; color:var(--muted2); margin-top:4px; font-family:var(--sans);}
 </style>
 </head>
 <body data-theme="dark">
@@ -589,6 +610,7 @@ details.adv[open] > summary{color:var(--accent2);}
               <select id="balDateBase"></select>
             </div>
             <div class="hint">Scales each harvest date's mean yield to match the base date (mean-ratio scaling).</div>
+            <button type="button" class="btn small ghost bal-show" data-show="date" title="Colour the map by harvest day so you can see which areas each date covers">Show harvest dates on map</button>
           </div>
           <div class="bal-item" data-key="machine">
             <div class="bal-head"><span class="bal-handle" title="Drag to reorder">⋮⋮</span><h3>Machine balancing</h3><span class="bal-num"></span><button type="button" class="bal-mv" data-dir="-1" title="Move up">▲</button><button type="button" class="bal-mv" data-dir="1" title="Move down">▼</button></div>
@@ -597,6 +619,7 @@ details.adv[open] > summary{color:var(--accent2);}
               <select id="balMachineBase"></select>
             </div>
             <div class="hint">Scales each machine's mean yield to match the base machine.</div>
+            <button type="button" class="btn small ghost bal-show" data-show="machine" title="Colour the map by machine">Show machines on map</button>
           </div>
           <div class="bal-item" data-key="moisture">
             <div class="bal-head"><span class="bal-handle" title="Drag to reorder">⋮⋮</span><h3>Moisture balancing</h3><span class="bal-num"></span><button type="button" class="bal-mv" data-dir="-1" title="Move up">▲</button><button type="button" class="bal-mv" data-dir="1" title="Move down">▼</button></div>
@@ -604,7 +627,9 @@ details.adv[open] > summary{color:var(--accent2);}
               <label style="flex:0 0 auto; width:70px;"><input type="checkbox" id="balMoistureEnabled"> Enable</label>
               <select id="balMoistureBase"></select>
             </div>
-            <div class="hint">For when two machines' <b>moisture meters</b> — not their yield sensors — disagree. Computes the scaling factor from the ratio of each machine's average moisture reading to the base machine's, then applies that factor to yield. Requires a mapped Machine ID and Moisture column.</div>
+            <div class="hint">For when two machines' <b>moisture meters</b> — not their yield sensors — disagree. Each machine's moisture readings are scaled so their average matches the base machine's, and its <b>dry</b> yield is recomputed from the corrected moisture: dry × (100 − corrected moisture) / (100 − original moisture). Wet (as-harvested) yield is left alone — the flow sensor doesn't depend on the moisture meter. Requires a mapped Machine ID and Moisture column.</div>
+            <button type="button" class="btn small ghost bal-show" data-show="machine" title="Colour the map by machine">Show machines on map</button>
+            <button type="button" class="btn small ghost bal-show" data-show="date" title="Colour the map by harvest day">Show harvest dates on map</button>
           </div>
           <div class="bal-item" data-key="polygon">
             <div class="bal-head"><span class="bal-handle" title="Drag to reorder">⋮⋮</span><h3>Polygon adjustments (manual)</h3><span class="bal-num"></span><button type="button" class="bal-mv" data-dir="-1" title="Move up">▲</button><button type="button" class="bal-mv" data-dir="1" title="Move down">▼</button></div>
@@ -612,7 +637,7 @@ details.adv[open] > summary{color:var(--accent2);}
               <label style="flex:0 0 auto; width:70px;"><input type="checkbox" id="balPolyEnabled"> Enable</label>
               <button type="button" class="btn" id="btnDrawAdjust">Draw adjustment polygon</button>
             </div>
-            <div class="hint">Draw as many polygons as you need. Each gets its own card below with a <b>Yield</b> line and a <b>Moisture</b> line — tick one or both and enter the change as a percent: <code>+5</code> multiplies by 1.05, <code>-8</code> by 0.92. Use it for local harvest conditions (a wet corner, lodged crop, a headland where the meter drifted). Where polygons overlap their factors multiply. A moisture adjustment changes the moisture values only, not yield. Press <b>Apply Balancing</b> to run it.</div>
+            <div class="hint"><b>Needs a field boundary</b> (Boundary tab). Draw as many polygons as you need. Each gets its own card below with a <b>Yield</b> line and a <b>Moisture</b> line — tick one or both and enter the change as a percent: <code>+5</code> multiplies by 1.05, <code>-8</code> by 0.92. Each card shows the average dry yield, wet yield and moisture of the cleaned points inside the area (without and with its adjustment) next to the rest of the field, and the yield % that would bring the area level with the rest of the field. Only points inside both the polygon and the boundary are adjusted. Use it for local harvest conditions (a wet corner, lodged crop, a headland where the meter drifted). Where polygons overlap their factors multiply. A moisture adjustment changes the moisture values only, not yield. Press <b>Apply Balancing</b> to run it.</div>
             <div id="adjList"></div>
             <div class="hint" id="adjEmpty">No polygons drawn yet.</div>
           </div>
@@ -821,6 +846,11 @@ details.adv[open] > summary{color:var(--accent2);}
         </div>
 
         <div class="section help-block">
+          <h3>Colouring the map</h3>
+          <p>The <b>Colour map by</b> picker (top-left of the map) lists every attribute in the source file, plus the processed yield columns, <b>Harvest date (by day)</b> when a Timestamp is mapped, and the calculated adjustment factors. Number columns are shown on a red–gold–green scale (2nd–98th percentile). Text columns — and number columns holding only a dozen or fewer whole-number codes, such as machine or header-status IDs — are shown as categories, each with its own colour and point count in the legend; click an entry to isolate it. The mapped Timestamp column is shown as a time scale, earliest to latest.</p>
+        </div>
+
+        <div class="section help-block">
           <h3>Raw | Clean side-by-side view</h3>
           <p>The <b>⇆ Raw | Clean</b> button in the top bar splits the map. The left side always shows the data exactly as imported; the right side shows the result of your processing and redraws every time you press an Apply button (flow-delay correction, balancing, filters, Post-Cal). Both sides use the same colour scale — taken from the raw data's 2nd–98th percentile — so a change in colour is a real change in value, and the two maps pan and zoom together. The header over each side shows record count, mean and standard deviation.</p>
           <p>The drop-down in the right-hand header lets you step back through the pipeline: pick any earlier stage (imported, after flow-delay correction, after each balance or filter that is enabled) to see the map as it was at that point. <b>Final result</b> always follows the latest run. While this view is open the map is coloured by yield only; close it to get the “Colour map by” attribute picker back. Box and polygon drawing still work on the right-hand map.</p>
@@ -829,9 +859,12 @@ details.adv[open] > summary{color:var(--accent2);}
         <div class="section help-block">
           <h3>Balance</h3>
           <p><b>Date balancing</b> and <b>machine balancing</b> each scale a group's mean yield to match a base group you pick (mean-ratio scaling) — useful when harvest conditions or a monitor's calibration drifted across days, or when one combine in a fleet reads consistently high or low. Both operate on the primary yield column only.</p>
-          <p><b>Moisture balancing</b> is different: it computes its scaling factor from the ratio of average <i>moisture</i> readings between machines, not average yield, then applies that factor to yield. Use it when you believe two machines' yield means genuinely differ for real agronomic reasons, but one machine's moisture meter is separately out of calibration — scaling by the yield ratio directly would erase real field variation along with the sensor error, while scaling by the moisture ratio targets the sensor issue specifically. Requires Machine ID and Moisture mapped.</p>
-          <p>The balancing options write to a shared <code>yield_balanced</code> column and can be chained — by default date, then machine, then moisture, then polygon adjustments, whichever are enabled (see <b>Order of balancing steps</b> below to change that). Balancing is the first step of the pipeline: it runs <i>before</i> the flow-delay correction (and the delay analysis reads the balanced yield), and the other yield column receives the same factors so wet and dry stay consistent. Dates are grouped by local calendar day. Filters and Post-Cal that follow use this balanced column automatically once it exists.</p>
-          <p><b>Polygon adjustments</b> give fine control over specific areas of the field. Press <b>Draw adjustment polygon</b>, click the corners on the map and Finish; as many polygons as you like can be added, and each gets its own card in the Balance panel with a <b>Yield</b> line and a <b>Moisture</b> line. Tick either or both and enter a percentage change (<code>+5</code> = ×1.05, <code>-8</code> = ×0.92). Yield factors scale the yield columns of the points inside; moisture factors scale the moisture readings only (<code>moisture_clean</code> and the dry-matter Post-Cal basis). Overlapping polygons multiply. Click a polygon on the map to jump to its card, and press <b>Apply Balancing</b> to run the changes — each card then shows how many points fell inside.</p>
+          <p><b>Moisture balancing</b> is different: it corrects the <i>moisture meter</i>, not the yield sensor. Each machine's moisture readings are scaled by the ratio of the base machine's average moisture to its own, and its dry yield is then recomputed from the corrected reading — dry × (100 − corrected moisture) / (100 − original moisture). A meter that reads high has had too much water taken off, so its dry yield goes <i>up</i>; one that reads low goes down. Wet (as-harvested) yield is not changed, because the flow sensor doesn't use the moisture meter. If only a Wet/Unprocessed Yield column is mapped, the step corrects the moisture values only. Use it when two machines' yields genuinely differ for real agronomic reasons but one moisture meter is out of calibration — scaling by the yield ratio would erase real field variation along with the sensor error. Requires Machine ID and Moisture mapped.</p>
+          <p>The balancing options write to a shared <code>yield_balanced</code> column and can be chained — by default date, then machine, then moisture, then polygon adjustments, whichever are enabled (see <b>Order of balancing steps</b> below to change that). Balancing is the first step of the pipeline: it runs <i>before</i> the flow-delay correction (and the delay analysis reads the balanced yield), and the other yield column receives the same date, machine and polygon factors so wet and dry stay consistent. Dates are grouped by local calendar day. Filters and Post-Cal that follow use this balanced column automatically once it exists.</p>
+          <p><b>Every factor is tracked per point.</b> Each step multiplies into a running factor, and the Full export carries the totals as <code>dry_adj_factor</code>, <code>wet_adj_factor</code> and <code>moist_adj_factor</code> (date, machine, moisture, polygon and Post-Cal combined), alongside the individual <code>date_factor</code>, <code>machine_factor</code>, <code>moisturebal_factor</code>, <code>polygon_yield_factor</code> and <code>postcal_factor</code>. After every run the tool checks that each final cleaned value equals the imported value × its total factor; the result is listed in the Summary under <b>Final yield adjustment</b>. (The check is skipped when a flow-delay shift is on, because the shift moves readings between points.)</p>
+          <p><b>Seeing harvest dates and machines.</b> <b>Show harvest dates on map</b> (Date and Moisture balancing) colours the points by harvest day; <b>Show machines on map</b> colours them by Machine ID. The legend lists each day or machine with its point count — and its date-balancing factor once that's applied. Click an entry to show only that day or machine; click it again to show everything.</p>
+          <p><b>Polygon adjustments</b> give fine control over specific areas of the field and <b>need a field boundary</b> — load one on the Boundary tab first; the tool asks for it if you try to draw or apply one without. Press <b>Draw adjustment polygon</b>, click the corners on the map and Finish; as many polygons as you like can be added, and each gets its own card in the Balance panel with a <b>Yield</b> line and a <b>Moisture</b> line. Tick either or both and enter a percentage change (<code>+5</code> = ×1.05, <code>-8</code> = ×0.92). Yield factors scale the yield columns of the points inside; moisture factors scale the moisture readings only (<code>moisture_clean</code> and the dry-matter Post-Cal basis). Only points inside both the polygon and the boundary are adjusted. Overlapping polygons multiply. Click a polygon on the map to jump to its card, and press <b>Apply Balancing</b> to run the changes.</p>
+          <p>Each card shows the <b>average dry yield, wet yield and moisture</b> of the cleaned points inside the area — after filters and Post-Cal, clipped to the boundary — both without and with its adjustment, next to the same averages for the rest of the field (inside the boundary). Under the table is the yield % that would bring the area's unadjusted average level with the rest of the field; press <b>use</b> to put it in the Yield line, then Apply Balancing.</p>
           <p><b>Order of balancing steps.</b> By default balancing runs Date → Machine → Moisture → Polygon. Tick <b>Apply balancing steps in the order listed</b> to run the steps in whatever order you drag (or ▲ ▼) them into — useful when the order changes the result, e.g. a polygon moisture adjustment placed before Moisture balancing changes the machine means that balancing compares.</p>
         </div>
 
@@ -905,6 +938,7 @@ details.adv[open] > summary{color:var(--accent2);}
       <h4 id="legendTitle">Yield</h4>
       <div id="legendBar"></div>
       <div id="legendLabels"><span id="legendMin">—</span><span id="legendMax">—</span></div>
+      <div id="legendCats"></div>
     </div>
   </div>
 </div>
@@ -3722,7 +3756,8 @@ function buildAdjustCard(p){
       '<input type="number" step="any" class="adj-ypct" placeholder="e.g. -5" value="' + val(p.yieldPct) + '"><span class="adj-unit">%</span><span class="adj-mult adj-ymult"></span></div>' +
     '<div class="adj-line"><label class="adj-chk"><input type="checkbox" class="adj-mon"' + (p.moistureOn ? " checked" : "") + '> Moisture</label>' +
       '<input type="number" step="any" class="adj-mpct" placeholder="e.g. 3" value="' + val(p.moisturePct) + '"><span class="adj-unit">%</span><span class="adj-mult adj-mmult"></span></div>' +
-    '<div class="adj-meta" id="adjCount_' + p.id + '"></div>';
+    '<div class="adj-meta" id="adjCount_' + p.id + '"></div>' +
+    '<div class="adj-stats" id="adjStats_' + p.id + '"></div>';
 
   const wireLine = (pctSel, chkSel, multSel) => {
     const inp = card.querySelector(pctSel), chk = card.querySelector(chkSel), mult = card.querySelector(multSel);
@@ -3750,6 +3785,14 @@ function buildAdjustCard(p){
   card.querySelector(".adj-del").addEventListener("click", () => {
     if (confirm('Remove "' + p.name + '"?')) removeAdjust(p.id);
   });
+  card.addEventListener("click", (e) => {
+    const a = e.target.closest(".adj-use");
+    if (!a) return;
+    const inp = card.querySelector(".adj-ypct");
+    inp.value = a.dataset.pct;
+    inp.dispatchEvent(new Event("input"));   // ticks the Yield box and refreshes the ×multiplier
+    toast(`Yield set to ${a.dataset.pct}% for ${p.name} — press Apply Balancing to run it.`);
+  });
   card.addEventListener("mouseenter", () => { const l = adjLayers.get(p.id); if (l) l.setStyle({ weight:4, fillOpacity:0.30 }); });
   card.addEventListener("mouseleave", () => { const l = adjLayers.get(p.id); if (l) l.setStyle(ADJ_STYLE); });
   return card;
@@ -3764,6 +3807,8 @@ function addAdjustPolygon(gj){
   document.getElementById("adjList").appendChild(card);
   document.getElementById("balPolyEnabled").checked = true;
   refreshAdjEmpty();
+  updateAdjustCounts();
+  updateAdjustStats();     // averages show straight away — no factor applied yet
   focusAdjustCard(id);
   const yi = card.querySelector(".adj-ypct");
   if (yi) yi.focus();
@@ -3808,6 +3853,7 @@ function redrawAdjustPolygons(){
   adjSeq = Math.max(adjSeq, S.balance.polyAdjust.length);
   refreshAdjEmpty();
   updateAdjustCounts();
+  updateAdjustStats();
 }
 
 function readAdjustFromUI(){
@@ -3829,9 +3875,125 @@ function updateAdjustCounts(){
     const el = document.getElementById("adjCount_" + p.id);
     if (!el) continue;
     const n = S.adjustCounts ? S.adjustCounts[p.id] : undefined;
-    el.textContent = (n === undefined || n === null)
-      ? (S.rawRows.length ? "No adjustment in effect yet — press Apply Balancing." : "")
-      : n.toLocaleString() + " point(s) inside — adjustment applied";
+    if (!S.boundary) el.textContent = "Not applied — a field boundary is required (Boundary tab).";
+    else el.textContent = (n === undefined || n === null)
+      ? (S.rawRows.length ? "No adjustment in effect yet — enter a % and press Apply Balancing." : "")
+      : n.toLocaleString() + " imported point(s) inside the polygon and boundary — adjustment applied";
+  }
+}
+
+/* Error dialog shown when a polygon adjustment is drawn or applied with no
+   field boundary loaded. */
+function showBoundaryRequired(action){
+  if (document.querySelector(".ymodal-back.bnd-req")) return;
+  const back = document.createElement("div"); back.className = "ymodal-back bnd-req";
+  const box = document.createElement("div"); box.className = "ymodal";
+  box.style.borderTopColor = "var(--rust)";
+  box.innerHTML = '<h3>Field boundary required</h3>' +
+    '<p>Polygon adjustments need a field boundary. The boundary limits each adjustment to points inside the field, and it is used to work out the average dry yield, wet yield and moisture inside each polygon and across the rest of the field.</p>' +
+    '<p>' + (action === "apply"
+      ? "Your polygon adjustments were <b>not applied</b>. Load a boundary on the Boundary tab, then press Apply Balancing again."
+      : "Load a boundary on the Boundary tab (GeoJSON or Shapefile), then draw the adjustment polygon.") + '</p>' +
+    '<div class="btn-row"></div>';
+  const row = box.querySelector(".btn-row");
+  const close = () => { document.removeEventListener("keydown", onKey); back.remove(); };
+  const onKey = (ev) => { if (ev.key === "Escape") close(); };
+  const mk = (label, fn, primary) => { const b = document.createElement("button"); b.className = "btn"; b.style.width = "auto"; b.textContent = label; if (primary) b.style.borderColor = "var(--accent)"; b.onclick = () => { close(); if (fn) fn(); }; row.appendChild(b); return b; };
+  mk("Close", null);
+  const go = mk("Go to Boundary tab", () => showTabByName("boundary"), true);
+  document.addEventListener("keydown", onKey);
+  back.addEventListener("click", (ev) => { if (ev.target === back) close(); });
+  back.appendChild(box); document.body.appendChild(back); go.focus();
+}
+
+/* Average dry yield, wet yield and moisture of the final cleaned points inside
+   each adjustment polygon (clipped to the boundary) — without its adjustment
+   (final value ÷ polygon factor) and with it — next to the rest of the field.
+   Uses the final values (after filters and Post-Cal), so all three columns are
+   on the same basis and the suggested % is directly usable. */
+let bndCache = null;   // { rows:S.rawRows, b:S.boundary, arr:Int8Array } — 1 inside, 2 outside, 0 unknown
+function boundaryTester(){
+  if (!S.boundary) return null;
+  if (!bndCache || bndCache.rows !== S.rawRows || bndCache.b !== S.boundary)
+    bndCache = { rows:S.rawRows, b:S.boundary, arr:new Int8Array(S.rawRows.length) };
+  const { lon, lat } = S.mapping;
+  const feats = S.boundary.features || [], box = bboxOfFeatureCollection(S.boundary), arr = bndCache.arr;
+  return (r) => {
+    const i = r.__ri;
+    if (i !== undefined && arr[i]) return arr[i] === 1;
+    const x = parseFloat(r[lon]), y = parseFloat(r[lat]);
+    const inside = isFinite(x) && isFinite(y) && x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3] &&
+      feats.some(f => pointInPolygonFeature(x, y, f));
+    if (i !== undefined) arr[i] = inside ? 1 : 2;
+    return inside;
+  };
+}
+function updateAdjustStats(){
+  S.adjustStats = {};
+  const polys = S.balance.polyAdjust || [];
+  if (!polys.length) return;
+  const setAll = (html) => polys.forEach(p => { const el = document.getElementById("adjStats_" + p.id); if (el) el.innerHTML = html; });
+  if (!S.boundary){
+    setAll('<span class="warn">Load a field boundary (Boundary tab) to see the averages inside this area and to apply the adjustment.</span>');
+    return;
+  }
+  const { lon, lat } = S.mapping;
+  const rows = S.filteredRows;
+  if (!rows.length || !lon || !lat){ setAll(""); return; }
+  const sample = rows[0];
+  const has = { dry: sample.yield_dry_clean !== undefined, wet: sample.yield_wet_clean !== undefined, m: sample.moisture_clean !== undefined };
+  if (!has.dry && !has.wet && !has.m){ setAll('<span class="warn">Map a yield column to see averages.</span>'); return; }
+  const inB = boundaryTester();
+  const mk = () => ({ dry0:[0,0], dry1:[0,0], wet0:[0,0], wet1:[0,0], m0:[0,0], m1:[0,0], n:0 });
+  const P = polys.filter(p => p.geojson).map(p => ({ p, box: bboxOfFeatureCollection({ type:"FeatureCollection", features:[p.geojson] }), inn: mk(), rest: mk() }));
+  const add = (a, v) => { if (isFinite(v)){ a[0] += v; a[1]++; } };
+  for (const r of rows){
+    if (!inB(r)) continue;
+    const x = parseFloat(r[lon]), y = parseFloat(r[lat]);
+    if (!isFinite(x) || !isFinite(y)) continue;
+    const pyf = (typeof r.polygon_yield_factor === "number" && r.polygon_yield_factor > 0) ? r.polygon_yield_factor : 1;
+    const pmf = (typeof r.polygon_moisture_factor === "number" && r.polygon_moisture_factor > 0) ? r.polygon_moisture_factor : 1;
+    const d = parseFloat(r.yield_dry_clean), w = parseFloat(r.yield_wet_clean), m = parseFloat(r.moisture_clean);
+    for (const q of P){
+      const inside = !(x < q.box[0] || x > q.box[2] || y < q.box[1] || y > q.box[3]) && pointInPolygonFeature(x, y, q.p.geojson);
+      if (inside){
+        const s = q.inn; s.n++;
+        add(s.dry0, d / pyf); add(s.dry1, d); add(s.wet0, w / pyf); add(s.wet1, w); add(s.m0, m / pmf); add(s.m1, m);
+      } else {
+        const s = q.rest; s.n++;
+        add(s.dry1, d); add(s.wet1, w); add(s.m1, m);
+      }
+    }
+  }
+  const avg = a => a[1] ? a[0] / a[1] : NaN;
+  for (const q of P){
+    const el = document.getElementById("adjStats_" + q.p.id);
+    const st = {
+      n: q.inn.n, nRest: q.rest.n,
+      dry0: avg(q.inn.dry0), dry1: avg(q.inn.dry1), dryRest: avg(q.rest.dry1),
+      wet0: avg(q.inn.wet0), wet1: avg(q.inn.wet1), wetRest: avg(q.rest.wet1),
+      m0: avg(q.inn.m0), m1: avg(q.inn.m1), mRest: avg(q.rest.m1),
+    };
+    S.adjustStats[q.p.id] = st;
+    if (!el) continue;
+    if (!st.n){ el.innerHTML = '<span class="warn">No cleaned points inside this area (and the boundary).</span>'; continue; }
+    const f = v => isFinite(v) ? fmtNum(v, 2) : "—";
+    const line = (label, a, b, c) => `<tr><td>${label}</td><td>${f(a)}</td><td class="hl">${f(b)}</td><td>${f(c)}</td></tr>`;
+    let html = '<table><tr><th></th><th>Inside<br>no adj.</th><th>Inside<br>adjusted</th><th>Rest of<br>field</th></tr>';
+    if (has.dry) html += line("Dry yield", st.dry0, st.dry1, st.dryRest);
+    if (has.wet) html += line("Wet yield", st.wet0, st.wet1, st.wetRest);
+    if (has.m) html += line("Moisture %", st.m0, st.m1, st.mRest);
+    html += `<tr><td>Points</td><td>${st.n.toLocaleString()}</td><td class="hl">${st.n.toLocaleString()}</td><td>${st.nRest.toLocaleString()}</td></tr></table>`;
+    // Yield % that brings the area's unadjusted average level with the rest of the field.
+    const primaryDry = getPrimaryYieldCol() === S.mapping.yieldDry;
+    const useDry = has.dry && (primaryDry || !has.wet);
+    const base = useDry ? st.dry0 : st.wet0, target = useDry ? st.dryRest : st.wetRest;
+    if (isFinite(base) && base > 0 && isFinite(target)){
+      const pct = Math.round((target / base - 1) * 1000) / 10;
+      html += `<div class="sugg">To match the rest of the field (${useDry ? "dry" : "wet"}): yield <b>${pct > 0 ? "+" : ""}${pct}%</b> · <a class="link adj-use" data-pct="${pct}">use</a></div>`;
+    }
+    html += '<div class="hint" style="margin-top:3px;">Cleaned points after filters &amp; Post-Cal, inside the boundary. Updates when you press Apply.</div>';
+    el.innerHTML = html;
   }
 }
 
@@ -3921,7 +4083,23 @@ function initBalanceUI(){
     syncBalanceOrderFromDOM();
     if (S.rawRows.length){ readBalanceFromUI(); recompute(); noteDelayStale("Balancing order changed"); }
   });
-  document.getElementById("btnDrawAdjust").addEventListener("click", () => startPolygonDraw("adjust"));
+  document.getElementById("btnDrawAdjust").addEventListener("click", () => {
+    if (!S.boundary){ showBoundaryRequired("draw"); return; }
+    startPolygonDraw("adjust");
+  });
+  document.getElementById("balPolyEnabled").addEventListener("change", (e) => {
+    if (e.target.checked && !S.boundary) showBoundaryRequired("draw");
+  });
+  document.querySelectorAll(".bal-show").forEach(b => b.addEventListener("click", () => {
+    if (!S.rawRows.length){ toast("Import data first.", true); return; }
+    if (b.dataset.show === "date"){
+      if (!S.mapping.timestamp){ toast("Map a Timestamp column first (Import ▸ Column mapping).", true); return; }
+      showAttrOnMap(HARVEST_DATE_ATTR, "Map coloured by harvest date — click a date in the legend to show only that day.");
+    } else {
+      if (!S.mapping.machine){ toast("Map a Machine ID column first (Import ▸ Column mapping).", true); return; }
+      showAttrOnMap(S.mapping.machine, "Map coloured by machine — click a machine in the legend to show only it.");
+    }
+  }));
   refreshAdjEmpty();
   refreshBalanceNumbers();
 }
@@ -4423,14 +4601,22 @@ function applyPolygonAdjustments(rows, o){
   const out = { yieldCol:yIn, secondaryCol:sIn, moistureCol:mIn, counts };
   if (anyY){ out.yieldCol = "yield_balanced"; if (sIn) out.secondaryCol = "yield_balanced_alt"; }
   if (anyM) out.moistureCol = "moisture_balanced";
+  // Adjustments only apply to points inside the field boundary as well as the polygon.
+  const bnd = o.boundary ? { feats: o.boundary.features || [], box: bboxOfFeatureCollection(o.boundary) } : null;
+  const inBoundary = (x, y) => !bnd || (x >= bnd.box[0] && x <= bnd.box[2] && y >= bnd.box[1] && y <= bnd.box[3] &&
+    bnd.feats.some(f => pointInPolygonFeature(x, y, f)));
+  const hits = [];
   for (const r of rows){
     const x = parseFloat(r[o.lon]), y = parseFloat(r[o.lat]);
     let yf = 1, mf = 1;
     if (isFinite(x) && isFinite(y)){
+      hits.length = 0;
       for (const p of polys){
         if (x < p.box[0] || x > p.box[2] || y < p.box[1] || y > p.box[3]) continue;
-        if (!pointInPolygonFeature(x, y, p.feat)) continue;
-        yf *= p.yf; mf *= p.mf; counts[p.id]++;
+        if (pointInPolygonFeature(x, y, p.feat)) hits.push(p);
+      }
+      if (hits.length && inBoundary(x, y)){
+        for (const p of hits){ yf *= p.yf; mf *= p.mf; counts[p.id]++; }
       }
     }
     if (anyY){
@@ -4438,20 +4624,30 @@ function applyPolygonAdjustments(rows, o){
       r.yield_balanced = isFinite(v) ? v * yf : NaN;
       r.polygon_yield_factor = yf;
       if (sIn){ const sv = parseFloat(r[sIn]); r.yield_balanced_alt = isFinite(sv) ? sv * yf : NaN; }
+      mulF(r, "__fy", yf);
     }
     if (anyM){
       const mv = parseFloat(r[mIn]);
       r.moisture_balanced = isFinite(mv) ? mv * mf : NaN;
       r.polygon_moisture_factor = mf;
+      mulF(r, "__fm", mf);
     }
   }
   if (o.recordCounts) S.adjustCounts = counts;
   return out;
 }
 
+// Running per-point factor: __fy = yield factor shared by dry and wet (date,
+// machine, polygon, Post-Cal); __fd = extra dry-only factor (moisture
+// balancing); __fm = moisture factor. Exported as dry/wet/moist_adj_factor.
+function mulF(r, key, f){ r[key] = (r[key] === undefined ? 1 : r[key]) * f; }
+
 function applyBalancing(rows, ctx){
   const { yieldCol, secondaryCol, timestamp, machine, moisture, lon, lat, onStep } = ctx;
   const B = S.balance;
+  const dryMapped = S.mapping.yieldDry || null;
+  const primaryIsDry = !!dryMapped && yieldCol === dryMapped;
+  const secondaryIsDry = !!dryMapped && !!secondaryCol && secondaryCol === dryMapped;
   let workingYieldCol = yieldCol;
   let workingSecondaryCol = secondaryCol || null;
   let workingMoistureCol = moisture || null;
@@ -4463,7 +4659,8 @@ function applyBalancing(rows, ctx){
     defs.machine = { key:"machine", step:"BAL-MACHINE", label:"Machine balancing", base:B.machineBase, keyFn: r => String(r[machine]) };
   if (B.moistureEnabled && B.moistureBase && machine && moisture)
     defs.moisture = { key:"moisture", step:"BAL-MOISTURE", label:"Moisture balancing", base:B.moistureBase, keyFn: r => String(r[machine]) };
-  if (B.polyEnabled && lon && lat && activeAdjustPolygons().length)
+  // Polygon adjustments need a field boundary (they are clipped to it).
+  if (B.polyEnabled && lon && lat && S.boundary && activeAdjustPolygons().length)
     defs.polygon = { key:"polygon", step:"BAL-POLY", label:"Polygon adjustments" };
   // Fixed Date -> Machine -> Moisture -> Polygon order, or the user's drag order
   // when "apply in the order listed" is on (see balanceStageOrder).
@@ -4473,30 +4670,73 @@ function applyBalancing(rows, ctx){
     if (st.key === "polygon"){
       const res = applyPolygonAdjustments(rows, {
         lon, lat, yieldCol:workingYieldCol, secondaryCol:workingSecondaryCol, moistureCol:workingMoistureCol,
-        recordCounts: !!ctx.recordCounts,
+        boundary: S.boundary, recordCounts: !!ctx.recordCounts,
       });
       workingYieldCol = res.yieldCol; workingSecondaryCol = res.secondaryCol; workingMoistureCol = res.moistureCol;
       factors.polygon = res.counts;
       if (onStep) onStep(st.step, st.label, rows, workingYieldCol);
       continue;
     }
-    const valueCol = st.key === "moisture" ? workingMoistureCol : workingYieldCol;
-    const { factors: f, error } = computeGroupFactors(rows, valueCol, st.keyFn, st.base);
-    if (error){ toast(error, true); continue; }
-    if (st.key === "date") delete f.unknown;   // rows with no usable date stay unscaled
-    const outCol = applyGroupFactors(rows, workingYieldCol, st.key === "moisture" ? "_moisturebal" : "_balanced", st.keyFn, f);
-    for (const r of rows) r.yield_balanced = r[outCol];
-    workingYieldCol = "yield_balanced";
-    // The other yield column gets the identical factors so the wet/dry pair stays consistent.
-    if (workingSecondaryCol){
+
+    if (st.key === "moisture"){
+      // Moisture-meter correction. k = base machine's mean moisture / this
+      // machine's mean moisture. Each reading becomes M' = M·k, and DRY yield
+      // is recomputed from the corrected reading: dry' = dry·(100−M')/(100−M).
+      // (A meter reading high took too much water off, so its dry yield goes
+      // up.) Wet / as-harvested yield doesn't depend on the meter and is left
+      // unchanged. The old version multiplied yield by k directly, which moved
+      // dry yield the wrong way and by far too much (18% vs 22% gave −18%
+      // instead of the correct +5%).
+      const { factors: k, error } = computeGroupFactors(rows, workingMoistureCol, st.keyFn, st.base);
+      if (error){ toast(error, true); continue; }
+      const dryAcc = {};
       for (const r of rows){
         const g = st.keyFn(r);
-        const fac = f[g] !== undefined ? f[g] : 1.0;
-        const v = parseFloat(r[workingSecondaryCol]);
-        r.yield_balanced_alt = isFinite(v) ? v * fac : NaN;
+        const kk = k[g] !== undefined ? k[g] : 1.0;
+        const m = parseFloat(r[workingMoistureCol]);
+        const mNew = isFinite(m) ? m * kk : NaN;
+        const fd = (isFinite(m) && m < 100 && mNew < 100) ? (100 - mNew) / (100 - m) : 1;
+        r.moisture_balanced = mNew;
+        const v = parseFloat(r[workingYieldCol]);
+        r.yield_balanced = isFinite(v) ? v * (primaryIsDry ? fd : 1) : NaN;
+        if (workingSecondaryCol){
+          const sv = parseFloat(r[workingSecondaryCol]);
+          r.yield_balanced_alt = isFinite(sv) ? sv * (secondaryIsDry ? fd : 1) : NaN;
+        }
+        r.moisturebal_factor = kk;
+        r.moisturebal_dry_factor = fd;
+        mulF(r, "__fd", fd); mulF(r, "__fm", kk);
+        const a = dryAcc[g] || (dryAcc[g] = [0, 0]); a[0] += fd; a[1]++;
       }
-      workingSecondaryCol = "yield_balanced_alt";
+      workingYieldCol = "yield_balanced";
+      if (workingSecondaryCol) workingSecondaryCol = "yield_balanced_alt";
+      workingMoistureCol = "moisture_balanced";
+      factors.moisture = k;
+      factors.moistureDry = Object.fromEntries(Object.entries(dryAcc).map(([g, a]) => [g, a[1] ? a[0] / a[1] : 1]));
+      if (onStep) onStep(st.step, st.label, rows, workingYieldCol);
+      continue;
     }
+
+    // Date / machine: mean-ratio scaling of yield. Both yield columns get the
+    // identical factor so the wet/dry pair stays consistent.
+    const { factors: f, error } = computeGroupFactors(rows, workingYieldCol, st.keyFn, st.base);
+    if (error){ toast(error, true); continue; }
+    if (st.key === "date") delete f.unknown;   // rows with no usable date stay unscaled
+    const fcol = st.key + "_factor";           // date_factor / machine_factor (kept separately, not overwritten)
+    for (const r of rows){
+      const g = st.keyFn(r);
+      const fac = f[g] !== undefined ? f[g] : 1.0;
+      const v = parseFloat(r[workingYieldCol]);
+      r.yield_balanced = isFinite(v) ? v * fac : NaN;
+      if (workingSecondaryCol){
+        const sv = parseFloat(r[workingSecondaryCol]);
+        r.yield_balanced_alt = isFinite(sv) ? sv * fac : NaN;
+      }
+      r[fcol] = fac;
+      mulF(r, "__fy", fac);
+    }
+    workingYieldCol = "yield_balanced";
+    if (workingSecondaryCol) workingSecondaryCol = "yield_balanced_alt";
     factors[st.key] = f;
     if (onStep) onStep(st.step, st.label, rows, workingYieldCol);
   }
@@ -4614,6 +4854,7 @@ function runPipeline({ trace=false } = {}){
   // into yield_balanced; the other yield column receives the same factors.
   S.balanceFactors = {};
   S.adjustCounts = null;
+  S.adjCheck = null;
   const bal = applyBalancing(rows, {
     yieldCol, secondaryCol: secondaryYieldCol, timestamp, machine, moisture, lon, lat, recordCounts:true,
     onStep: (step, label, rs, col) => { t.push({ step, label: label + " applied", count: rs.length }); snap(step, label, rs, col || "yield_balanced"); },
@@ -4719,6 +4960,7 @@ function runPipeline({ trace=false } = {}){
         r.postcal_factor = res.factor;
         if (dryRawCol){ const dv = parseFloat(r.yield_dry_clean); if (isFinite(dv)) r.yield_dry_clean = dv * res.factor; }
         if (wetRawCol){ const wv = parseFloat(r.yield_wet_clean); if (isFinite(wv)) r.yield_wet_clean = wv * res.factor; }
+        mulF(r, "__fy", res.factor);
       }
       workingYieldCol = "yield_balanced";
       S.postCalResult = res;
@@ -4727,8 +4969,54 @@ function runPipeline({ trace=false } = {}){
     }
   }
 
+  // Total adjustment per point (all balancing steps × Post-Cal), so every
+  // final value can be traced back: final = imported × factor.
+  const anyAdj = t.some(x => /^BAL-/.test(x.step) || x.step === "POSTCAL");
+  if (anyAdj){
+    for (const r of rows){
+      const fy = r.__fy === undefined ? 1 : r.__fy, fd = r.__fd === undefined ? 1 : r.__fd, fm = r.__fm === undefined ? 1 : r.__fm;
+      if (S.mapping.yieldDry) r.dry_adj_factor = fy * fd;
+      if (S.mapping.yieldWet) r.wet_adj_factor = fy;
+      if (moisture) r.moist_adj_factor = fm;
+    }
+  }
+  S.adjCheck = verifyAdjustments(rows);
+
   S.workingYieldCol = workingYieldCol;
   return { rows, trace: t };
+}
+
+// Confirms that every final cleaned value equals the imported value × its
+// total factor. Skipped when a flow-delay shift moved readings between points.
+function verifyAdjustments(rows){
+  if (!rows.length) return null;
+  if (S.delayApplied || (S.filters.DELAY.enabled && +S.filters.DELAY.val))
+    return { skipped:"a flow-delay shift is on, so final values are read from neighbouring points" };
+  const pairs = [
+    ["Dry yield", S.mapping.yieldDry, "yield_dry_clean", "dry_adj_factor"],
+    ["Wet yield", S.mapping.yieldWet, "yield_wet_clean", "wet_adj_factor"],
+    ["Moisture", S.mapping.moisture, "moisture_clean", "moist_adj_factor"],
+  ];
+  const checks = [];
+  for (const [name, src, clean, fcol] of pairs){
+    if (!src || rows[0][clean] === undefined) continue;
+    let n = 0, bad = 0, maxErr = 0;
+    for (const r of rows){
+      const raw0 = S.rawRows[r.__ri];
+      if (!raw0) continue;
+      const raw = parseFloat(raw0[src]), fin = parseFloat(r[clean]);
+      if (!isFinite(raw) || !isFinite(fin)) continue;
+      const f = r[fcol] === undefined ? 1 : r[fcol];
+      const exp = raw * f;
+      const err = Math.abs(fin - exp) / Math.max(1e-9, Math.abs(exp));
+      n++;
+      if (err > 1e-6){ bad++; if (err > maxErr) maxErr = err; }
+    }
+    checks.push({ name, n, bad, maxErr });
+  }
+  const ok = checks.every(c => c.bad === 0);
+  if (!ok) console.warn("Yield adjustment check failed", checks);
+  return { checks, ok };
 }
 
 // Harvest-day key for date balancing. Handles ISO / locale strings and the
@@ -4793,6 +5081,8 @@ function recompute(){
     }
   }
   populateBalanceOptions();
+  updateAdjustStats();    // per-polygon averages (inside vs rest of field) on the Balance tab cards
+  populateAttrSelect();   // derived columns (factors, balanced yield) come and go with the pipeline
   syncAttrToProcessedYield();
   renderPoints();
   renderSummaryPreview();
@@ -4803,7 +5093,9 @@ function recompute(){
 
 document.getElementById("btnApplyFilters").addEventListener("click", () => { readFiltersFromUI(); recompute(); });
 document.getElementById("btnApplyBalance").addEventListener("click", () => {
-  readBalanceFromUI(); recompute();
+  readBalanceFromUI();
+  if (S.balance.polyEnabled && activeAdjustPolygons().length && !S.boundary) showBoundaryRequired("apply");
+  recompute();
   if (S.delayResult){ const st = document.getElementById("dlyStatus"); if (st) st.textContent = "Balancing changed since the last analysis — re-run Analyze so the delay is estimated on the balanced yield."; }
 });
 document.getElementById("btnApplyPostCal").addEventListener("click", () => { readPostCalFromUI(); recompute(); });
@@ -4857,27 +5149,147 @@ function populateBalanceOptions(){
 /* ---------------------------------------------------------------
    Map rendering — colour-coded points
    --------------------------------------------------------------- */
+// Every attribute in the source file can colour the map, plus the processed
+// yield columns, the harvest day (derived from the Timestamp) and the
+// calculated adjustment factors.
+const HARVEST_DATE_ATTR = "__harvest_date__";
+const DERIVED_ATTRS = ["moisture_balanced", "dry_adj_factor", "wet_adj_factor", "moist_adj_factor",
+  "date_factor", "machine_factor", "moisturebal_factor", "moisturebal_dry_factor",
+  "polygon_yield_factor", "polygon_moisture_factor", "postcal_factor"];
+function attrLabel(c){
+  if (c === HARVEST_DATE_ATTR) return "Harvest date (by day)";
+  if (c === "__transect") return "Pass ID";
+  if (c === "__lon__") return "Longitude";
+  if (c === "__lat__") return "Latitude";
+  return c;
+}
 function populateAttrSelect(){
   const sel = document.getElementById("attrSelect");
-  const prev = sel.value;
+  const prev = sel.value || S.activeAttr;
   sel.innerHTML = "";
-  const candidates = [];
-  const primary = getPrimaryYieldCol();
-  if (primary) candidates.push(primary);
-  candidates.push("yield_balanced", "yield_dry_clean", "yield_wet_clean", "moisture_clean");
-  if (S.mapping.yieldDry && !candidates.includes(S.mapping.yieldDry)) candidates.push(S.mapping.yieldDry);
-  if (S.mapping.yieldWet && !candidates.includes(S.mapping.yieldWet)) candidates.push(S.mapping.yieldWet);
-  for (const c of S.numericCols) if (!candidates.includes(c)) candidates.push(c);
-  for (const c of candidates){
-    const o = document.createElement("option"); o.value = c; o.textContent = c;
-    sel.appendChild(o);
+  const sample = S.filteredRows[0] || null;
+  const used = new Set();
+  const add = (arr, c) => { if (c && !used.has(c)){ used.add(c); arr.push(c); } };
+  const proc = [], timing = [], src = [], der = [];
+  add(proc, getPrimaryYieldCol());
+  for (const c of ["yield_balanced", "yield_dry_clean", "yield_wet_clean", "moisture_clean"])
+    if (sample && sample[c] !== undefined) add(proc, c);
+  if (S.mapping.timestamp) add(timing, HARVEST_DATE_ATTR);
+  for (const c of S.columns) add(src, c);
+  if (sample){
+    for (const c of DERIVED_ATTRS) if (sample[c] !== undefined) add(der, c);
+    if (sample.__transect !== undefined) add(der, "__transect");
   }
-  if (candidates.includes(prev)) sel.value = prev;
-  S.activeAttr = sel.value || null;
+  for (const [label, list] of [["Processed yield", proc], ["Harvest timing", timing], ["Source file attributes", src], ["Calculated", der]]){
+    if (!list.length) continue;
+    const g = document.createElement("optgroup"); g.label = label;
+    for (const c of list){ const o = document.createElement("option"); o.value = c; o.textContent = attrLabel(c); g.appendChild(o); }
+    sel.appendChild(g);
+  }
+  if (prev && used.has(prev)) sel.value = prev;
+  const next = sel.value || null;
+  if (next !== S.activeAttr) S.catFocus = null;
+  S.activeAttr = next;
 }
 document.getElementById("attrSelect").addEventListener("change", (e) => {
-  S.activeAttr = e.target.value; S.attrUserChosen = true; renderPoints();
+  S.activeAttr = e.target.value; S.attrUserChosen = true; S.catFocus = null; renderPoints();
 });
+function showAttrOnMap(attr, msg){
+  if (S.compare.on) toggleCompare(false);
+  populateAttrSelect();
+  const sel = document.getElementById("attrSelect");
+  if (![...sel.options].some(o => o.value === attr)){ toast("That attribute isn't available.", true); return; }
+  sel.value = attr; S.activeAttr = attr; S.attrUserChosen = true; S.catFocus = null;
+  renderPoints();
+  if (isMobileViewport()) setSidebarClosed(true);
+  if (msg) toast(msg);
+}
+
+/* How an attribute is drawn: "num" (colour ramp), "time" (ramp over the
+   timestamp), or "cat" (one colour per distinct value). Text columns and
+   whole-number codes with 12 or fewer distinct values are categories. */
+function attrInfo(attr, rows){
+  if (!attr) return null;
+  const ts = S.mapping.timestamp;
+  const blank = v => v === undefined || v === null || v === "" || (typeof v === "number" && Number.isNaN(v));
+  if (attr === HARVEST_DATE_ATTR) return { kind:"cat", get: r => ts ? dateKey(r[ts]) : "unknown" };
+  const step = Math.max(1, Math.floor(rows.length / 400));
+  if (attr === ts){
+    let ok = 0, n = 0;
+    for (let i = 0; i < rows.length; i += step){ if (blank(rows[i][attr])) continue; n++; if (isFinite(parseTimestampToUnix(rows[i][attr]))) ok++; }
+    if (n && ok / n > 0.9) return { kind:"time", get: r => parseTimestampToUnix(r[attr]) };
+  }
+  let num = 0, tot = 0;
+  for (let i = 0; i < rows.length; i += step){
+    const v = rows[i][attr];
+    if (blank(v)) continue;
+    tot++;
+    if (typeof v === "number" ? isFinite(v) : (String(v).trim() !== "" && isFinite(Number(v)))) num++;
+  }
+  if (!tot || num / tot >= 0.9){
+    const distinct = new Set(); let allInt = true;
+    for (const r of rows){
+      const v = parseFloat(r[attr]);
+      if (!isFinite(v)) continue;
+      if (!Number.isInteger(v)){ allInt = false; break; }
+      distinct.add(v);
+      if (distinct.size > 12) break;
+    }
+    if (allInt && distinct.size > 0 && distinct.size <= 12)
+      return { kind:"cat", get: r => { const v = parseFloat(r[attr]); return isFinite(v) ? String(v) : "(blank)"; } };
+    return { kind:"num", get: r => parseFloat(r[attr]) };
+  }
+  return { kind:"cat", get: r => blank(r[attr]) ? "(blank)" : String(r[attr]) };
+}
+const CAT_PALETTE = ["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#17becf","#bcbd22","#8c6bb1"];
+const CAT_OTHER = "#6b6e63", CAT_BLANK = "#8a8d80", CAT_DIM = "#4a4d44";
+const CAT_MAX = 30;
+function buildCategories(rows, info){
+  const counts = new Map();
+  for (const r of rows){ const k = info.get(r); counts.set(k, (counts.get(k) || 0) + 1); }
+  const special = k => k === "(blank)" || k === "unknown";
+  let keys = [...counts.keys()];
+  const allNum = keys.every(k => special(k) || isFinite(Number(k)));
+  keys.sort((a, b) => (special(a) - special(b)) || (allNum ? Number(a) - Number(b) : String(a).localeCompare(String(b), undefined, { numeric:true })));
+  let otherCount = 0, otherKeys = 0;
+  if (keys.length > CAT_MAX){
+    const keep = new Set([...keys].sort((a, b) => counts.get(b) - counts.get(a)).slice(0, CAT_MAX - 1));
+    for (const k of keys) if (!keep.has(k)){ otherCount += counts.get(k); otherKeys++; }
+    keys = keys.filter(k => keep.has(k));
+  }
+  const colors = new Map();
+  let ci = 0;
+  for (const k of keys){
+    if (special(k)){ colors.set(k, CAT_BLANK); continue; }
+    colors.set(k, ci < CAT_PALETTE.length ? CAT_PALETTE[ci] : `hsl(${Math.round((ci * 137.5) % 360)},55%,58%)`);
+    ci++;
+  }
+  return { keys, counts, colors, otherCount, otherKeys };
+}
+function catKeyOf(cats, k){ return cats.colors.has(k) ? k : "__other__"; }
+function renderCatLegend(attr, cats){
+  const box = document.getElementById("legendCats");
+  const focus = S.catFocus;
+  const dateF = (attr === HARVEST_DATE_ATTR && S.balanceFactors && S.balanceFactors.date) ? S.balanceFactors.date : null;
+  const items = cats.keys.map(k => ({ k, label:k, n:cats.counts.get(k), color:cats.colors.get(k),
+    extra: dateF && dateF[k] !== undefined ? ` ×${dateF[k].toFixed(3)}` : "" }));
+  if (cats.otherCount) items.push({ k:"__other__", label:`other (${cats.otherKeys} values)`, n:cats.otherCount, color:CAT_OTHER, extra:"" });
+  box.innerHTML = items.map(it =>
+    `<div class="lg-item${focus !== null && focus !== undefined && focus !== it.k ? " dim" : ""}" data-k="${escAttr(it.k)}" title="Click to show only this; click again to show all">` +
+    `<span class="lg-sw" style="background:${it.color}"></span><span>${escAttr(it.label)}${it.extra}</span><span class="lg-n">${it.n.toLocaleString()}</span></div>`
+  ).join("") + `<div class="lg-hint">${focus !== null && focus !== undefined ? "Click the entry again to show all" : "Click an entry to show only it"}</div>`;
+}
+document.getElementById("legendCats").addEventListener("click", (e) => {
+  const it = e.target.closest(".lg-item");
+  if (!it) return;
+  const k = it.dataset.k;
+  S.catFocus = (S.catFocus === k) ? null : k;
+  renderPoints();
+});
+function fmtTimeLabel(sec){
+  if (!isFinite(sec)) return "—";
+  return new Date(sec * 1000).toLocaleString(undefined, { month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+}
 // Until the user picks a column themselves, the map follows the processed yield
 // column — otherwise balancing / post-cal would run but the map would keep
 // colouring the untouched raw yield and look as if nothing had been scaled.
@@ -4908,43 +5320,61 @@ function renderPoints(){
   if (S.compare.on){ pointLayer = null; renderCleanPane(); return; }
   const { lon, lat } = S.mapping;
   const attr = S.activeAttr;
+  const legend = document.getElementById("legend");
   if (!lon || !lat || !S.filteredRows.length){
+    legend.classList.remove("cat");
     document.getElementById("legendMin").textContent = "—";
     document.getElementById("legendMax").textContent = "—";
     return;
   }
-  const vals = attr ? S.filteredRows.map(r=>parseFloat(r[attr])).filter(isFinite) : [];
-  let lo = 0, hi = 1;
-  if (vals.length){
-    const sorted = [...vals].sort((a,b)=>a-b);
-    lo = sorted[Math.floor(sorted.length*0.02)];
-    hi = sorted[Math.ceil(sorted.length*0.98)-1] ?? sorted[sorted.length-1];
-    if (hi <= lo) hi = lo + 1;
+  const rowsAll = S.filteredRows;
+  const info = attrInfo(attr, rowsAll);
+  document.getElementById("legendTitle").textContent = attr ? attrLabel(attr) : "—";
+  let colorOf, cats = null;
+  if (info && info.kind === "cat"){
+    cats = buildCategories(rowsAll, info);
+    if (S.catFocus !== null && S.catFocus !== undefined && S.catFocus !== "__other__" && !cats.colors.has(S.catFocus)) S.catFocus = null;
+    legend.classList.add("cat");
+    renderCatLegend(attr, cats);
+    colorOf = r => { const k = catKeyOf(cats, info.get(r)); return k === "__other__" ? CAT_OTHER : cats.colors.get(k); };
+  } else {
+    legend.classList.remove("cat");
+    S.catFocus = null;
+    const vals = [];
+    if (info) for (const r of rowsAll){ const v = info.get(r); if (isFinite(v)) vals.push(v); }
+    let lo = 0, hi = 1;
+    if (vals.length){
+      const sorted = Float64Array.from(vals).sort();
+      lo = sorted[Math.floor(sorted.length*0.02)];
+      hi = sorted[Math.ceil(sorted.length*0.98)-1] ?? sorted[sorted.length-1];
+      if (hi <= lo) hi = lo + (info.kind === "time" ? 60 : 1);
+    }
+    const fmtL = info && info.kind === "time" ? fmtTimeLabel : (v => fmtNum(v, Math.abs(hi - lo) < 1 ? 3 : 1));
+    document.getElementById("legendMin").textContent = fmtL(lo);
+    document.getElementById("legendMax").textContent = fmtL(hi);
+    colorOf = r => { const v = info ? info.get(r) : NaN; return isFinite(v) ? colorForRatio(Math.max(0, Math.min(1, (v-lo)/(hi-lo)))) : "#93b23f"; };
   }
-  document.getElementById("legendTitle").textContent = attr || "—";
-  document.getElementById("legendMin").textContent = fmtNum(lo);
-  document.getElementById("legendMax").textContent = fmtNum(hi);
+  const focus = cats ? S.catFocus : null;
 
   const layers = [];
   // Downsample rendering for very large sets to keep the map responsive
   const cap = 40000;
-  const step = Math.max(1, Math.floor(S.filteredRows.length / cap));
-  for (let i = 0; i < S.filteredRows.length; i += step){
-    const r = S.filteredRows[i];
-    const v = attr ? parseFloat(r[attr]) : null;
-    const t = (v!==null && isFinite(v)) ? Math.max(0,Math.min(1,(v-lo)/(hi-lo))) : null;
-    const color = t!==null ? colorForRatio(t) : "#93b23f";
+  const step = Math.max(1, Math.floor(rowsAll.length / cap));
+  for (let i = 0; i < rowsAll.length; i += step){
+    const r = rowsAll[i];
+    const dim = focus !== null && focus !== undefined && catKeyOf(cats, info.get(r)) !== focus;
+    const color = dim ? CAT_DIM : colorOf(r);
     let m;
     if (r.__poly__ && r.__poly__.length){
       // real polygon footprint (e.g. an as-harvested yield cell) — draw the actual shape
       const latlngs = r.__poly__.map(ring => ring.map(([x, y]) => [y, x])); // [lon,lat] -> Leaflet [lat,lon]
-      m = L.polygon(latlngs, { color:"#00000030", weight:0.5, fillColor:color, fillOpacity:0.88 });
+      m = L.polygon(latlngs, { color:"#00000030", weight:0.5, fillColor:color, fillOpacity: dim ? 0.25 : 0.88 });
     } else {
       const la = parseFloat(r[lat]), lo_ = parseFloat(r[lon]);
       if (!isFinite(la) || !isFinite(lo_)) continue;
-      m = L.circleMarker([la, lo_], { radius:3, color, fillColor:color, fillOpacity:0.85, weight:0, opacity:0.9 });
+      m = L.circleMarker([la, lo_], { radius:3, color, fillColor:color, fillOpacity: dim ? 0.25 : 0.85, weight:0, opacity:0.9 });
     }
-    m.bindPopup(popupHtml(r, attr));
+    m.bindPopup(() => popupHtml(r, attr, info));
     layers.push(m);
   }
   pointLayer = L.layerGroup(layers).addTo(map);
@@ -4952,10 +5382,17 @@ function renderPoints(){
   if (selectionLayer) selectionLayer.bringToFront(); // drawn shapes stay above the points
 }
 
-function popupHtml(row, attr){
+function popupHtml(row, attr, info){
   const parts = [];
   const { lon, lat, timestamp, machine } = S.mapping;
-  if (attr) parts.push(`<b>${attr}</b>: ${fmtNum(row[attr],2)}`);
+  if (attr){
+    let txt;
+    if (info && info.kind === "cat") txt = escAttr(info.get(row));
+    else if (info && info.kind === "time") txt = escAttr(row[attr]);
+    else txt = fmtNum(parseFloat(row[attr]), 2);
+    parts.push(`<b>${escAttr(attrLabel(attr))}</b>: ${txt}`);
+  }
+  if (timestamp && attr !== HARVEST_DATE_ATTR) parts.push(`harvest date: ${escAttr(dateKey(row[timestamp]))}`);
   if (lat && lon) parts.push(`lat/lon: ${fmtNum(row[lat],5)}, ${fmtNum(row[lon],5)}`);
   if (timestamp && row[timestamp]) parts.push(`time: ${row[timestamp]}`);
   if (machine && row[machine]) parts.push(`machine: ${row[machine]}`);
@@ -5001,6 +5438,8 @@ document.getElementById("btnClearBoundary").addEventListener("click", () => {
   document.getElementById("dotBoundary").classList.remove("on");
   updateGeotiffButton();
   syncRawBoundary();
+  if (S.rawRows.length) recompute();   // polygon adjustments and boundary-based acres depend on it
+  else { updateAdjustCounts(); updateAdjustStats(); }
 });
 
 function setBoundary(geojson, filename){
@@ -5023,6 +5462,8 @@ function setBoundary(geojson, filename){
   document.getElementById("dotBoundary").classList.add("on");
   updateGeotiffButton();
   syncRawBoundary();
+  if (S.rawRows.length) recompute();   // polygon adjustments and boundary-based acres depend on it
+  else { updateAdjustCounts(); updateAdjustStats(); }
   toast("Boundary loaded: " + filename);
 }
 function updateGeotiffButton(){
@@ -5053,13 +5494,11 @@ function downloadBlob(bytesOrString, filename, mime){
 function exportColumns(){
   const cols = [...S.columns];
   const sample = S.filteredRows[0];
-  if (S.workingYieldCol === "yield_balanced" && !cols.includes("yield_balanced")){
-    cols.push("yield_balanced");
-    for (const fc of ["balance_factor","moisturebal_factor","polygon_yield_factor","postcal_factor"]){
-      if (sample && sample[fc] !== undefined) cols.push(fc);
-    }
-  }
-  for (const c of ["yield_dry_clean","yield_wet_clean","moisture_clean","polygon_moisture_factor"]){
+  if (S.workingYieldCol === "yield_balanced" && !cols.includes("yield_balanced")) cols.push("yield_balanced");
+  for (const c of ["yield_dry_clean","yield_wet_clean","moisture_clean",
+                   "dry_adj_factor","wet_adj_factor","moist_adj_factor",
+                   "date_factor","machine_factor","moisturebal_factor","moisturebal_dry_factor",
+                   "polygon_yield_factor","polygon_moisture_factor","postcal_factor"]){
     if (sample && sample[c] !== undefined && !cols.includes(c)) cols.push(c);
   }
   return cols;
@@ -5556,9 +5995,56 @@ function polySummaryRows(){
     if (adjFactor(p.yieldOn, p.yieldPct) !== 1) bits.push("yield " + signedPct(p.yieldPct));
     if (adjFactor(p.moistureOn, p.moisturePct) !== 1) bits.push("moisture " + signedPct(p.moisturePct));
     const n = S.adjustCounts ? S.adjustCounts[p.id] : null;
+    const st = S.adjustStats ? S.adjustStats[p.id] : null;
+    let avg = "";
+    if (st && st.n){
+      const f = v => isFinite(v) ? fmtNum(v, 2) : "—";
+      const seg = [];
+      if (isFinite(st.dry1)) seg.push(`dry ${f(st.dry0)} → ${f(st.dry1)} (rest of field ${f(st.dryRest)})`);
+      if (isFinite(st.wet1)) seg.push(`wet ${f(st.wet0)} → ${f(st.wet1)} (rest ${f(st.wetRest)})`);
+      if (isFinite(st.m1)) seg.push(`moisture ${f(st.m0)} → ${f(st.m1)}% (rest ${f(st.mRest)}%)`);
+      if (seg.length) avg = "; final averages inside, unadjusted → adjusted: " + seg.join("; ");
+    }
     return p.name + ": " + (bits.length ? bits.join(", ") : "no adjustment set") +
-      ((n !== null && n !== undefined) ? ` (${n.toLocaleString()} points inside)` : "");
+      (!S.boundary ? " — NOT applied (no field boundary loaded)" : "") +
+      ((n !== null && n !== undefined) ? ` (${n.toLocaleString()} imported points inside)` : "") + avg;
   });
+}
+function moistureFactorText(g, k){
+  const fd = S.balanceFactors.moistureDry ? S.balanceFactors.moistureDry[g] : undefined;
+  return `moisture ×${k.toFixed(4)}` + (fd !== undefined && S.mapping.yieldDry ? `, dry yield avg ×${fd.toFixed(4)}` : "");
+}
+// Overall effect of every adjustment on the final points, plus the self-check result.
+function finalAdjustRows(){
+  const rows = S.filteredRows;
+  const out = [];
+  if (!rows.length) return [["Final data", "none"]];
+  const mean = (col, fromRaw) => {
+    let s = 0, n = 0;
+    for (const r of rows){
+      const src = fromRaw ? S.rawRows[r.__ri] : r;
+      if (!src) continue;
+      const v = parseFloat(src[col]);
+      if (isFinite(v)){ s += v; n++; }
+    }
+    return n ? s / n : NaN;
+  };
+  const line = (name, srcCol, cleanCol) => {
+    if (!srcCol || rows[0][cleanCol] === undefined) return;
+    const a = mean(srcCol, true), b = mean(cleanCol, false);
+    out.push([name, `imported ${fmtNum(a, 2)} → final ${fmtNum(b, 2)}` + (isFinite(a) && a ? ` (×${(b / a).toFixed(4)}, ${b >= a ? "+" : ""}${fmtNum((b / a - 1) * 100, 2)}%)` : "") + ` — mean of the ${rows.length.toLocaleString()} final points`]);
+  };
+  line("Dry yield", S.mapping.yieldDry, "yield_dry_clean");
+  line("Wet yield", S.mapping.yieldWet, "yield_wet_clean");
+  line("Moisture", S.mapping.moisture, "moisture_clean");
+  const c = S.adjCheck;
+  if (!c) out.push(["Check", "—"]);
+  else if (c.skipped) out.push(["Check", "skipped — " + c.skipped]);
+  else if (!c.checks.length) out.push(["Check", "nothing to check"]);
+  else out.push(["Check", c.ok
+    ? "passed — every final value equals the imported value × its total factor (" + c.checks.map(x => `${x.name.toLowerCase()} ${x.n.toLocaleString()} pts`).join(", ") + ")"
+    : "FAILED — " + c.checks.filter(x => x.bad).map(x => `${x.name}: ${x.bad.toLocaleString()} of ${x.n.toLocaleString()} points off (max ${fmtNum(x.maxErr * 100, 4)}%)`).join("; ")]);
+  return out;
 }
 function balanceOrderText(){
   const names = { date:"Date", machine:"Machine", moisture:"Moisture", polygon:"Polygon" };
@@ -5605,8 +6091,11 @@ function summaryMarkdown(){
   }
   lines.push(`- Moisture balancing: ${S.balance.moistureEnabled ? `enabled, base = ${S.balance.moistureBase}` : "disabled"}`);
   if (d.moistureFactors.length){
-    for (const [g,f] of d.moistureFactors) lines.push(`  - ${g}: ×${f.toFixed(4)}`);
+    for (const [g,f] of d.moistureFactors) lines.push(`  - ${g}: ${moistureFactorText(g, f)}`);
   }
+  lines.push(``);
+  lines.push(`## Final yield adjustment`);
+  for (const [k, v] of finalAdjustRows()) lines.push(`- ${k}: ${v}`);
   lines.push(``);
   lines.push(`## Post-harvest calibration`);
   if (!S.postCal.enabled) lines.push(`- disabled`);
@@ -5706,7 +6195,10 @@ ${d.dateFactors.length ? `<table><tr><th>Group</th><th>Factor</th></tr>${d.dateF
 <p>Machine balancing: ${S.balance.machineEnabled ? `enabled, base = <code>${escapeHtml(S.balance.machineBase)}</code>` : "disabled"}</p>
 ${d.machineFactors.length ? `<table><tr><th>Group</th><th>Factor</th></tr>${d.machineFactors.map(([g,f])=>`<tr><td>${escapeHtml(g)}</td><td>×${f.toFixed(4)}</td></tr>`).join("")}</table>` : ""}
 <p>Moisture balancing: ${S.balance.moistureEnabled ? `enabled, base = <code>${escapeHtml(S.balance.moistureBase)}</code>` : "disabled"}</p>
-${d.moistureFactors.length ? `<table><tr><th>Group</th><th>Factor</th></tr>${d.moistureFactors.map(([g,f])=>`<tr><td>${escapeHtml(g)}</td><td>×${f.toFixed(4)}</td></tr>`).join("")}</table>` : ""}
+${d.moistureFactors.length ? `<table><tr><th>Machine</th><th>Factor</th></tr>${d.moistureFactors.map(([g,f])=>`<tr><td>${escapeHtml(g)}</td><td>${escapeHtml(moistureFactorText(g, f))}</td></tr>`).join("")}</table>` : ""}
+
+<h2>Final yield adjustment</h2>
+<table>${finalAdjustRows().map(([k,v])=>`<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("")}</table>
 
 <h2>Post-harvest calibration</h2>
 ${!S.postCal.enabled ? `<p>disabled</p>` : (d.postCal && d.postCal.factor !== null && d.postCal.factor !== undefined ? `
@@ -6345,6 +6837,7 @@ function renderCleanPane(){
   const snap = !snaps.length ? null
     : (S.compare.step === "final" ? snaps[snaps.length - 1] : (snaps.find(s => s.step === S.compare.step) || snaps[snaps.length - 1]));
   const sc = ensureCompareScale();
+  dlyEl("legend").classList.remove("cat");
   dlyEl("legendTitle").textContent = "Yield · shared scale";
   dlyEl("legendMin").textContent = fmtNum(sc.lo);
   dlyEl("legendMax").textContent = fmtNum(sc.hi);
