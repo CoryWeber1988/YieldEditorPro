@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are in `YYYY-MM-DD`.
 
+## [[2026-12-10]
+- added colour map by more attributes
+- improved polygon calibration factor adjustments
+- fixed errors for moisture calculations
+
 ## [2026-11-30]
 
 ### Added
